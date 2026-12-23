@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jarvis · MT5 research</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#d2ddda;color:#193333;font:15px/1.5 "Segoe UI",sans-serif}main{max-width:1390px;padding:32px 4%;margin:auto}header,.row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.row{justify-content:space-between}header{border-bottom:1px solid #9cb1ab;padding-bottom:15px}header b,small{font-size:12px;letter-spacing:1.4px;font-weight:700;text-transform:uppercase}h1{font-size:clamp(28px,4vw,46px);letter-spacing:-1.6px;line-height:1.15;margin:24px 0 8px}h2{font-size:21px}p{margin:6px 0 15px;color:#3c5454}#metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:22px 0}article,section,details{background:#e4ebe7;border:1px solid #b4c6bf;border-radius:12px;padding:16px}article strong{display:block;font-size:26px;letter-spacing:-.6px}section{margin-bottom:20px}button,select,a{border-radius:8px;padding:9px 13px;font:inherit;cursor:pointer;color:#183d3d;background:#e4ebe7;border:1px solid #9bb3ae;text-decoration:none}button.active,button:hover,a:hover{background:#164842;color:#f3f9f6}nav{margin:14px 0}#filter{margin-left:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}td,th{text-align:right;padding:11px;border-bottom:1px solid #bfcfc9;white-space:nowrap}td:first-child,th:first-child{text-align:left;font-weight:600}th{position:sticky;top:0;background:#bfd2cc;cursor:pointer;font-size:12px}tbody tr:hover{background:#ccdfd9}.scroll{overflow:auto;max-height:680px;border-radius:8px}td.up,.up{color:#006550;font-weight:700}.down{color:#9d2c42;font-weight:700}.dim{color:#566a69}summary{cursor:pointer;font-weight:650}li{margin:7px}#plot svg{width:100%;display:block;max-height:245px}#matrix td{padding:9px 8px}#matrix td:first-child{position:sticky;left:0;background:#e4ebe7}#matrix td:not(:first-child){cursor:pointer}#matrix th:first-child{z-index:2}#plot{overflow-x:auto}#plot svg{min-width:520px}#matrix td:focus{outline:2px solid #163b39}footer{margin-top:25px;font-size:13px}#detail{font-weight:600;margin-top:12px}svg text{font:13px "Segoe UI",sans-serif;fill:#365856}button:focus-visible{outline:3px solid #18609b}
+</style>
+<main>
+<header><b>◩ &nbsp; Trading Jarvis &nbsp; / &nbsp; Research</b><span>Elefin MT5 demo &nbsp; · &nbsp; 15 Nov – 12 Dec 2026 &nbsp; · &nbsp; IST</span></header>
+<h1>Strategy performance</h1>
+<p>28 calendar days · 12 strategies · 12 symbols · 0.01 lot per entry · Historical spread included</p>
+<div id="metrics"></div>
+<section><div class="row"><b>Running P/L &nbsp; · &nbsp; USD</b><select id="series" aria-label="Chart group"></select></div><div id="plot"></div><p id="caption"></p></section>
+<nav id="tabs"><button class="active">Strategies</button><button>Symbols</button><button>All 144 pairs</button><button>Heatmap</button><button>Coverage</button><select id="filter" aria-label="Filter rows" hidden></select></nav>
+<section><div class="row"><p id="hint"></p><button id="save">Download CSV ↓</button></div><div id="grid" class="scroll"></div><div id="detail" aria-live="polite"></div></section>
+<details open><summary>How to read this backtest</summary>
+<ul>
+<li>Each distinct setup is tested independently. Positions can overlap. The combined curve adds them without margin constraints or account limits. This is a signal study, not a statement of broker fills.</li>
+<li>Entry uses the next M1 open after confirmation. Long entries and short exits pay the bar's spread. The stop takes priority when both levels are touched in one minute. Gaps through stops use the worse open. No additional commission, swap, latency or slippage is modelled.</li>
+<li id="endnote"></li>
+<li>Win rate counts positive outcomes divided by all entries. Profit factor divides gross gains by absolute gross losses. A dash means no denominator. Max DD is the largest USD drop from any previous peak in minute-end equity, including floating P/L. The chart samples daily closes and can hide intraday lows.</li>
+<li>Donchian uses 15m and 1H, breakeven after the first objective and a midpoint exit. No partial lots at 0.01. Other models use fixed SL and TP. Sniper is included for study even though its auto switch is off. Account settings and trade permissions were not changed.</li>
+<li>Signal rules are evaluated on completed bars, before account, spread veto, asset-review and order checks. The three reversal models retain their structural gates and use a rolling event replay. Wyckoff requires a matching SMT feed. See Coverage for pairs. Market gaps and holiday closures reduce samples.</li>
+<li>Small samples and correlated positions can distort rankings. Weekly P/L splits the same period into four seven-day blocks. These are not independent forward tests.</li></ul></details>
+<footer>Research snapshot &nbsp; / &nbsp; USD at historical conversion rates &nbsp; / &nbsp; No live connection required</footer>
+</main>
+<script>
+const data=__REPORT__, $=id=>document.getElementById(id), money=x=>(x<0?'−':'')+'$'+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),color=x=>x>0?'up':x<0?'down':'dim', pct=x=>x==null?'—':x.toFixed(1)+'%',fmt=(x,k)=>x==null?'—':k==='win_pct'?pct(x):['net_USD','gross_win','gross_loss','max_DD_USD'].includes(k)?money(x):k==='PF'?x.toFixed(2):x;
+const z=data.total;
+$('metrics').innerHTML=[['Trades',z.trades],['Win rate',pct(z.win_pct)],['Spread-adjusted P/L',money(z.net_USD),color(z.net_USD)],['Max drawdown',money(z.max_DD_USD)],['Profit factor',fmt(z.PF,'PF')]].map(([a,b,c])=>'<article><small>'+a+'</small><strong class="'+(c||'')+'">'+b+'</strong></article>').join('');
+$('endnote').textContent=data.skips+' signals excluded because the next minute was missing or the entry was outside valid levels. '+data.marks+' positions still open at the cutoff are valued at the last available executable close and counted in win rate and P/L.';
+data.curves.forEach(([name],i)=>$('series').add(new Option(i?name:'All strategies · all symbols',i)));
+function chart(){
+ const [name,y]=data.curves[+$('series').value],m=[z,...data.strategies,...data.symbols][+$('series').value],lo=Math.min(...y),hi=Math.max(...y),X=i=>98+i*32,Y=v=>28+146*(hi-v)/(hi-lo||1),c=y.at(-1)>=0?'#006952':'#a92b42';
+ let a='<svg viewBox="0 0 1040 217" role="img" aria-label="Daily cumulative P/L">';
+ for(const v of new Set([lo,(lo+hi)/2,hi]))a+='<path stroke="#bdccc7" d="M98 '+Y(v)+'H994"/><text x="4" y="'+(Y(v)+5)+'">'+money(v)+'</text>';
+ a+='<path stroke="#6a8583" stroke-dasharray="4 4" d="M98 '+Y(0)+'H994"/><polyline fill="none" stroke="'+c+'" stroke-width="3" points="'+y.map((v,i)=>X(i)+','+Y(v)).join(' ')+'"/>';
+ y.forEach((v,i)=>{a+='<circle fill="'+c+'" cx="'+X(i)+'" cy="'+Y(v)+'" r="3"><title>'+money(v)+'</title></circle>';if(i%7===0)a+='<text text-anchor="middle" x="'+X(i)+'" y="202">'+['Start','21 Nov','28 Nov','05 Dec','12 Dec'][i/7]+'</text>'});
+ $('plot').innerHTML=a+'</svg>';$('caption').textContent=m.trades+' trades   ·   '+pct(m.win_pct)+' wins   ·   '+money(m.net_USD)+' P/L   ·   '+money(m.max_DD_USD)+' max DD   ·   '+m.week_net.filter(v=>v>0).length+'/4 positive weeks';
+}
+$('series').onchange=chart;chart();
+let mode=0,sort='net_USD',desc=true,download=[];
+const fields={trades:'Trades',wins:'Wins',losses:'Losses',win_pct:'Win %',net_USD:'P/L',max_DD_USD:'Max DD',PF:'PF',gross_win:'Gains',gross_loss:'Losses',weeks:'Up weeks'};
+function render(){
+ let rows=[data.strategies,data.symbols,data.pairs,data.pairs,data.quality][mode].slice(),filter=$('filter').value;
+ $('grid').scrollTop=0;$('detail').textContent='';
+ if(mode===2&&filter)rows=rows.filter(r=>[r.symbol,r.strategy].includes(filter));
+ $('hint').textContent=['Select a strategy to chart its P/L. Click a column to sort.','Select a symbol to chart its P/L.','Filter by strategy or symbol. No entries means no win rate.','Select a cell to inspect its results. Grey means no trades.','Times in IST. Spread in broker points.'][mode];
+ if(mode===3){
+  const k=filter||'net_USD',names=data.symbols.map(r=>r.symbol),get=(m,s)=>rows.find(r=>r.strategy===m&&r.symbol===s);
+  download=[['Strategy',...names]];
+  $('grid').innerHTML='<table id="matrix"><thead><tr><th>Strategy</th>'+names.map(n=>'<th>'+n+'</th>').join('')+'</tr></thead><tbody>'+data.strategies.map(({strategy:m})=>{
+    download.push([m,...names.map(s=>get(m,s)[k])]);
+    return '<tr><td>'+m+'</td>'+names.map(s=>{const r=get(m,s),v=r[k],good=k==='win_pct'?v>50:k==='net_USD'?v>0:k==='trades',bg=!r.trades?'#d5dedc':v===0?'#e0e6e1':good?'#b4d8c9':'#e8c9c8';return '<td tabindex="0" data-row="'+rows.indexOf(r)+'" style="background:'+bg+'">'+(r.trades?fmt(v,k):'—')+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table>';
+ document.querySelectorAll('[data-row]').forEach(el=>el.onfocus=el.onclick=()=>{const r=rows[el.dataset.row];$('detail').textContent=[r.strategy,r.symbol,r.trades+' trades',pct(r.win_pct)+' wins',money(r.net_USD)+' P/L',money(r.max_DD_USD)+' max DD'].join('   ·   ')});return;
+ }
+ rows=rows.map(r=>({...r,weeks:r.week_net?.filter(x=>x>0).length}));
+ let cols=mode===4?Object.fromEntries(Object.keys(data.quality[0]).map(k=>[k,k.replaceAll('_',' ')])):{...(mode!==1?{strategy:'Strategy'}:{}),...(mode!==0?{symbol:'Symbol'}:{}),...fields};
+ rows.sort((a,b)=>a[sort]==null?1:b[sort]==null?-1:(desc?-1:1)*(typeof a[sort]==='number'?a[sort]-b[sort]:String(a[sort]).localeCompare(String(b[sort]))));
+ download=[Object.values(cols),...rows.map(r=>Object.keys(cols).map(k=>r[k]))];
+ $('grid').innerHTML='<table><thead><tr>'+Object.entries(cols).map(([k,t])=>'<th data-key="'+k+'">'+t+(k===sort?(desc?' ↓':' ↑'):'')+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr style="cursor:'+(mode<2?'pointer':'auto')+'">'+Object.keys(cols).map(k=>'<td class="'+(k==='net_USD'?color(r[k]):'')+'">'+fmt(r[k],k)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+ document.querySelectorAll('th').forEach(el=>el.onclick=()=>{desc=el.dataset.key===sort?!desc:true;sort=el.dataset.key;render()});
+ if(mode<2)document.querySelectorAll('tbody tr').forEach((el,i)=>el.onclick=()=>{$('series').value=data.curves.findIndex(x=>x[0]===(rows[i].strategy||rows[i].symbol));chart();$('series').scrollIntoView({block:'center'})});
+}
+document.querySelectorAll('#tabs button').forEach((b,i)=>b.onclick=()=>{
+ mode=i;sort=i===4?'symbol':'net_USD';desc=i!==4;
+ document.querySelectorAll('#tabs button').forEach(c=>c.classList.toggle('active',b===c));
+ $('filter').hidden=![2,3].includes(mode);$('filter').replaceChildren();
+ if(i===2){$('filter').add(new Option('All groups',''));data.curves.slice(1).forEach(([x])=>$('filter').add(new Option(x,x)))}
+ if(i===3)for(const k of ['net_USD','win_pct','trades','max_DD_USD'])$('filter').add(new Option(fields[k],k));
+ render();
+});
+$('filter').onchange=render;
+$('save').onclick=()=>{const a=document.createElement('a');a.download='Jarvis-'+['strategies','symbols','pairs','matrix','coverage'][mode]+'.csv';a.href=URL.createObjectURL(new Blob([download.map(row=>row.join(',')).join('\r\n')],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+render();
+</script></html>

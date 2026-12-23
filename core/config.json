@@ -1,0 +1,16 @@
+{
+  "watchlist_mode": "market_watch",
+  "custom_symbols": [],
+  "focus_symbol": "XAUUSD",
+  "symbols": {},
+  "poll_seconds": 3.0,
+  "stale_seconds": 45.0,
+  "market_watch_refresh_seconds": 30.0,
+  "history_bars": 500,
+  "max_symbols": 100,
+  "max_history_calls_per_poll": 24,
+  "reconcile_seconds": 900.0,
+  "terminal_path": "",
+  "sound": false,
+  "asset_overrides": {}
+}
