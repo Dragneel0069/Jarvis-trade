@@ -17,8 +17,9 @@
 <body>
   <nav class="strata-bar" aria-label="Jarvis workspace">
     <a href="/" class="strata-home">Jarvis</a>
-    <a id="strata-backtest" href="/">Jarvis desk</a>
-    <a id="strata-live" href="/">Live charts</a>
+    <select id="chart-source" class="select" aria-label="Chart source">
+      <option value="ELEFIN">Elefin · MT5</option><option value="KRAKEN">Kraken · Spot</option>
+    </select>
     <span class="strata-divider"></span>
     <select id="strata-market" class="select" aria-label="Jarvis market">
       <option value="" disabled selected>Jarvis markets</option>
@@ -341,7 +342,7 @@
         </div>
       </div>
       <div id="search-results" class="search-results"></div>
-      <div class="search-foot" data-i18n="app.search.foot">Any stock, ETF, fund, index, forex pair, future or bond yield worldwide (Yahoo Finance), plus every crypto pair on Binance, Binance Futures and Coinbase</div>
+      <div class="search-foot">Elefin MT5 and Kraken spot instruments</div>
       <div class="search-foot search-foot-formula" data-i18n="formula.foot">Formulas work too: GC=F/SI=F, (AAPL+MSFT)/2, "BTC-USD"*2. Put tickers with a dash in quotes.</div>
     </div>
   </div>

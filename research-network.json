@@ -1,0 +1,14 @@
+{
+    "network": {
+        "type": "restricted",
+        "allowed_domains": [
+            "api.kraken.com",
+            "data-api.binance.vision",
+            "futures.kraken.com",
+            "query1.finance.yahoo.com",
+            "ws.kraken.com",
+            "yogeshmalhotra.com",
+            "www.yogeshmalhotra.com"
+        ]
+    }
+}

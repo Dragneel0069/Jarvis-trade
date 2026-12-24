@@ -27,6 +27,9 @@ import subprocess
 import aurora
 import demo_signals
 import strategy_lab
+import chart_feeds
+import gold_feed
+import gold_lab
 import mimetypes
 from institutional_engine import RULES
 from replay import backtest
@@ -69,6 +72,8 @@ class ScopedScanner(aurora.Scanner):
 
 class Runtime:
     def __init__(self, cfg):
+        self.chart_snapshot = {}
+        self.gold = gold_lab.Desk(cfg.root / "data")
         self.cfg = copy.copy(cfg)
         self.real_opt_in = cfg.mode == "REAL" and not cfg.reason()
         self.real_session = False
@@ -201,6 +206,8 @@ class Runtime:
             self.info = reason
             self.st = {}
             self.connected = False
+            self.chart_snapshot = {}
+            self.gold.error = "MT5 disconnected"
             self.algo = False
             self.command = None
             if self.session:
@@ -597,6 +604,24 @@ class Runtime:
                     return candidate
 
                 self.step(mt, state, retry_snapshot)
+                if self.session and self.connected:
+                    try:
+                        self.chart_snapshot = {}
+                        self.chart_snapshot = chart_feeds.capture(scan, self.session.who)
+                    except Exception:
+                        logging.exception("MT5 charts unavailable")
+                    try:
+                        account = scan.last_state["connection"]
+                        if self.session.who != (account["login"], account["server"],
+                                                {"demo": 0, "real": 2}.get(account["account_type"])):
+                            raise ValueError("MT5 account changed")
+                        snap = gold_feed.snapshot(scan, time.time())
+                        self.gold.update(self.session.db.key, snap, self.cfg.stop.exists())
+                    except ValueError as exc:
+                        self.gold.error = str(exc)
+                    except Exception:
+                        self.gold.error = "Gold paper lab unavailable"
+                        logging.exception("Gold paper lab update failed")
             except Exception as e:
                 frames = traceback.extract_tb(e.__traceback__)[-5:]
                 location = " -> ".join(
@@ -709,10 +734,17 @@ class Handler(aurora.Handler):
                 mime="text/javascript"
             return self._reply(asset.read_bytes(),mime=mime)
         try:
-            if path == "/api/live/catalog":
-                return self._reply(strategy_lab.catalog())
-            if path == "/api/live/candles":
-                return self._reply(strategy_lab.futures(q.get("symbol",""),q.get("interval","5m")))
+            if path in ("/api/live/catalog", "/api/live/candles"):
+                with self.rt.lock:
+                    session = self.rt.session
+                    snapshot = self.rt.chart_snapshot if self.rt.connected and session else {}
+                    key = session.db.key if snapshot else None
+                if path.endswith("/catalog"):
+                    return self._reply(dict(instruments=chart_feeds.instruments(snapshot), workspace=key))
+                symbol = q.get("symbol", "")
+                if symbol.startswith("ELEFIN_") and (not key or key != self.headers.get("X-Workspace")):
+                    raise ValueError("Elefin MT5 disconnected or account changed. Refresh markets.")
+                return self._reply(chart_feeds.candles(snapshot, symbol, q.get("interval", "5m")))
             if path.startswith("/api/run/") and path.endswith("/wickline"):
                 with self.rt.lock:
                     session=self.rt.session
@@ -729,6 +761,8 @@ class Handler(aurora.Handler):
                         raise ValueError("Account changed")
                     account=session.db.key
                     rows=session.db.trades() if path=="/api/lab/report" else []
+                if path == "/api/lab/gold":
+                    return self._reply(self.rt.gold.view(account, time.time()))
                 if path=="/api/lab/report":
                     return self._reply(strategy_lab.research_report(rows,q.get("model",""),q.get("symbol","")))
                 if path=="/api/lab/run":

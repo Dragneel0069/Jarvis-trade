@@ -1,46 +1,36 @@
 // Strata integration. Native Wickline feeds use wall-clock seconds for the
 // chart and UTC seconds for replay, comparisons and scripts.
-import { aggregateSessions, aggregateUtc } from './timeframes.js';
+import { aggregateUtc } from './timeframes.js';
 
-const IST = 19800;
 const intervalId = (tf) => tf.id === '1D' ? '1d' : tf.id;
 const clock = (iso) => Date.parse(iso.length === 10 ? iso + 'T00:00:00Z' : iso + 'Z') / 1000;
 
 async function read(path, options) {
   const response = await fetch(path, options);
   const data = await response.json().catch(() => null);
-  if (!response.ok || !data) throw new Error(data?.error || 'Strata data unavailable. Retry the chart.');
+  if (!response.ok || !data) throw new Error(data?.error || 'Chart data unavailable. Retry the chart.');
   return data;
 }
 
 let catalog;
-const marketInfo = new Map();
 const runIntervals = new Map();
-
-// All symbol routes (picker, search, watchlist and layout sync) need a
-// supported interval before requesting the new feed.
 export function strataTimeframe(full, tf) {
-  if (runIntervals.has(full)) return runIntervals.get(full);
-  const market = marketInfo.get(full);
-  if (market && market.market !== 'Crypto' && !tf.daily && tf.sec % 300) return '5m';
-  return tf.id;
+  return runIntervals.get(full) || tf.id;
 }
 
-export function instruments() {
-  return catalog ??= read('/api/live/catalog').then((data) => {
-    for (const item of data.instruments) marketInfo.set('STRATA:' + item.symbol, item);
-    return data.instruments;
-  })
-    .catch((error) => { catalog = null; throw error; });
+export function instruments(refresh=false) {
+  if (refresh) catalog=null;
+  return catalog ??= read('/api/live/catalog').then(data =>
+    data.instruments.map(i=>({...i,workspace:data.workspace}))
+  ).catch(error=>{catalog=null;throw error;});
 }
 
-export function strataInterval(tf, crypto) {
+export function strataInterval(tf) {
   if (tf.daily) return '1d';
-  for (const [seconds, interval] of [[3600, '1h'], [900, '15m'], [300, '5m']]) {
+  for (const [seconds, interval] of [[14400,'4h'],[3600,'1h'],[900,'15m'],[300,'5m']]) {
     if (tf.sec % seconds === 0) return interval;
   }
-  if (crypto) return '1m';
-  throw new Error('Choose a multiple of 5 minutes for this Strata market.');
+  return '1m';
 }
 
 function bar(t, open, high, low, close, volume, offset) {
@@ -70,18 +60,19 @@ export class StrataFeed {
   async loadInitial() {
     if (this.run) return this.loadRun();
     const meta = (await instruments()).find((i) => i.symbol === this.symbol);
-    if (!meta) throw new Error('Unknown Strata market. Choose a market from the Strata list.');
-    this.interval = strataInterval(this.tf, meta.market === 'Crypto');
+    if (!meta) throw new Error('Market unavailable. Check the MT5 connection or choose a Kraken pair.');
+    this.workspace=meta.workspace;
+    this.interval = strataInterval(this.tf);
     return this.loadMarket();
   }
 
   async loadRun() {
     const sid = localStorage.strataId;
-    if (!/^[a-f0-9]{32}$/.test(this.run) || !sid) throw new Error('Open this run from Strata Backtester.');
+    if (!/^[a-f0-9]{32}$/.test(this.run) || !sid) throw new Error('Open this run from Jarvis Strategy Lab.');
     const data = await read('/api/run/' + this.run + '/wickline', {
       headers: { 'X-Workspace': sid }, signal: this.controller.signal,
     });
-    if (data.symbol !== this.symbol) throw new Error('Symbol mismatch. Reopen the run in Strata.');
+    if (data.symbol !== this.symbol) throw new Error('Symbol mismatch. Reopen the run in Jarvis.');
     if (data.interval !== intervalId(this.tf)) {
       throw new Error('This backtest uses ' + data.interval + ' bars. Restore that interval or select a live market.');
     }
@@ -97,7 +88,7 @@ export class StrataFeed {
       meta: {
         symbol: data.symbol, name: data.strategy.toUpperCase() + ' · ' + data.source,
         type: data.market === 'Crypto' ? 'crypto' : 'stock',
-        exchange: 'Strata backtest', precision: data.market === 'Forex' ? 5 : 2,
+        exchange: 'Elefin replay', precision: data.market === 'Forex' ? 5 : 2,
         tzOffset: data.offset, currency: ['NIFTY', 'NSE'].includes(data.market) ? 'INR' : 'USD',
       },
     };
@@ -105,25 +96,17 @@ export class StrataFeed {
 
   async loadMarket() {
     const query = new URLSearchParams({symbol: this.symbol, interval: this.interval});
-    const data = await read('/api/live/candles?' + query, {signal: this.controller.signal});
-    if (data.symbol !== this.symbol || data.interval !== this.interval) throw new Error('Strata feed mismatch.');
+    const data = await read('/api/live/candles?' + query, {
+      headers:{'X-Workspace':this.workspace||''}, signal:this.controller.signal
+    });
+    if (data.symbol !== this.symbol || data.interval !== this.interval) throw new Error('Chart feed mismatch.');
     const crypto = data.market === 'Crypto';
-    const nse = data.market === 'NSE';
-    const offset = !this.tf.daily && (nse || crypto) ? IST : 0;
-    let bars = data.candles.map((c) => bar(c.t, c.o, c.h, c.l, c.c, c.v, offset));
-    if (intervalId(this.tf) !== data.interval) {
-      if (nse && !this.tf.daily) {
-        const anchor = (time) => Math.floor(time / 86400) * 86400 + 9 * 3600 + 15 * 60;
-        bars = aggregateSessions(bars, this.tf.sec, {anchor, trimFirst:true});
-      } else {
-        // Crypto buckets start in UTC even when labels show Indian time.
-        const utc = bars.map((b) => ({ ...b, time:b.utcTime }));
-        bars = aggregateUtc(utc, this.tf).map((b) => ({ ...b, time:b.time + offset }));
-      }
-    }
+    const offset = 0;
+    let bars = data.candles.map(c=>bar(c.t,c.o,c.h,c.l,c.c,c.v,offset));
+    if (intervalId(this.tf) !== data.interval) bars=aggregateUtc(bars,this.tf);
     this.status = data.is_live ? 'polling' : 'Last session';
     return { bars, meta: {
-      symbol: this.symbol, name: data.label, precision:data.decimals, currency:data.currency,
+      symbol: data.label, name: data.label, precision:data.decimals, currency:data.currency,
       exchange: data.source, tzOffset:offset, type: crypto ? 'crypto' : 'stock',
     }};
   }
@@ -174,51 +157,61 @@ export async function strataSearch(query) {
   const q = query.toUpperCase().replace(/^STRATA:/, '');
   return (await instruments()).filter((i) => (i.symbol + ' ' + i.label).toUpperCase().includes(q))
     .map((i) => ({
-      full:'STRATA:' + i.symbol, ticker:i.symbol, name:i.label, exchange:'', type:i.market, precision:i.decimals, sector:i.group,
+      full:'STRATA:' + i.symbol, ticker:i.label, name:i.group+' · '+i.label, exchange:i.group, type:i.market, precision:i.decimals, sector:i.group,
       category: i.market === 'Crypto' ? 'crypto' : i.market === 'Forex' ? 'forex'
         : i.symbol.endsWith('NIFTY') ? 'indices' : 'stocks',
     }));
 }
 
+let markets=[];
+const picker=()=>document.getElementById('strata-market');
+const provider=()=>document.getElementById('chart-source');
+function options(source) {
+  const items=markets.filter(i=>i.symbol.startsWith(source+'_'));
+  picker().replaceChildren(...items.map(i=>new Option(i.label,'STRATA:'+i.symbol)));
+  return items;
+}
+
 export async function setupStrata(getView) {
-  const picker = document.getElementById('strata-market');
-  picker.addEventListener('change', () => {
-    const view = getView();
-    const symbol = picker.value;
-    if (!view || !symbol) return;
-    view.setSymbol(symbol);
-  });
+  picker().onchange=()=>getView()?.setSymbol(picker().value);
+  let request=0;
+  provider().onchange=async()=>{
+    const source=provider().value, id=++request;
+    const active=getView();
+    const oldMarket=active?.state.symbol.split(':')[1];
+    if(oldMarket && !oldMarket.includes('@'))localStorage['jarvisMarket_'+oldMarket.split('_')[0]]=oldMarket;
+    picker().disabled=true;
+    localStorage.jarvisChartSource=source;
+    try {
+      const rows=await instruments(true);
+      if(id!==request)return;
+      markets=rows;
+      const items=options(source);
+      const remembered=localStorage['jarvisMarket_'+source];
+      const target=items.find(i=>i.symbol===remembered)?.symbol || items[0]?.symbol || source+'_UNAVAILABLE';
+      const view=getView();
+      if(view.state.symbol==='STRATA:'+target)view.load();
+      else view.setSymbol('STRATA:'+target);
+    } catch {
+      syncStrata(getView());
+      document.getElementById('strata-context').textContent='Markets unavailable';
+    }finally{if(id===request)picker().disabled=false;}
+  };
   try {
-    const markets = await instruments();
-    for (const i of markets) {
-      const option = new Option(i.label, 'STRATA:' + i.symbol);
-      picker.add(option);
-    }
-    if (getView()) syncStrata(getView());
-  } catch {
-    picker.options[0].textContent = 'Markets unavailable';
-  }
+    markets=await instruments();
+    if(getView())syncStrata(getView());
+  }catch{picker().replaceChildren(new Option('Markets unavailable',''));}
 }
 
 export function syncStrata(view) {
-  const picker = document.getElementById('strata-market');
-  const full = view.state.symbol;
-  const local = view.source === 'STRATA';
-  const run = local && full.split('@')[1];
-  const market = local && !run;
-  const tf = view.feed?.interval || (view.tf.daily ? '1d' : intervalId(view.tf));
-  const backtest = document.getElementById('strata-backtest');
-  const live = document.getElementById('strata-live');
-  const context = document.getElementById('strata-context');
-  if (run && view.feed?.strataMarkers && !Array.from(picker.options).some((o) => o.value === full)) {
-    const option = new Option(view.ticker + ' · Backtest', full);
-    picker.add(option);
-  }
-  picker.value = local && Array.from(picker.options).some((o) => o.value === full) ? full : '';
-  backtest.href = '/';
-  live.href = '/';
-  context.textContent = !local ? 'Wickline market'
-    : !view.feed ? ''
-    : run ? 'Frozen run · ' + view.bars.length + ' bars' + (view.replay ? '' : ' · ' + view.feed.strataMarkers.length + ' simulated fills · Hover for details')
-    : 'Jarvis reference feed · 15s refresh';
+  const full=view.state.symbol;
+  const run=full.includes('@');
+  const source=full.startsWith('STRATA:KRAKEN_')?'KRAKEN':'ELEFIN';
+  provider().value=source;
+  const items=options(source);
+  if(run)picker().add(new Option(view.ticker.split('@')[0]+' · Replay',full));
+  else if(!items.length)picker().add(new Option('Disconnected',''));
+  picker().value=run||items.length?full:'';
+  document.getElementById('strata-context').textContent=run?'Elefin replay · simulated fills':
+    !view.feed?'':(view.meta.exchange+' · UTC · 15s refresh');
 }

@@ -517,22 +517,43 @@ def test_ready_blocked_reason(site, stage):
 
 def test_strategy_lab_and_wickline(site, monkeypatch):
     import strategy_lab
-    monkeypatch.setattr(strategy_lab,"futures",lambda s,i:dict(symbol=s,interval=i,market="Futures",
-        label="COMEX Gold futures",source="Test COMEX",decimals=2,currency="USD",is_live=False,
-        candles=[dict(t=f"2026-12-18T10:{5*j:02d}:00",o=3600+j,h=3602+j,l=3599+j,c=3601+j,v=5) for j in range(10)]))
     url,rt,_=site
+    now=int(time.time())
+    bars=[dict(t=now-i*300,o=3600,h=3602,l=3599,c=3601,v=5) for i in range(120,0,-1)]
+    meta=dict(symbol="ELEFIN_XAUUSD",label="XAUUSD",group="Elefin MT5",market="Gold",decimals=2,currency="USD")
+    rt.chart_snapshot={"ELEFIN_XAUUSD":(meta,{"5m":bars},0,now)}
+    strategy_lab._cache.clear()
+    monkeypatch.setattr(strategy_lab,"public_json",lambda _:{"error":[],"result":{"XXBTZUSD":[
+        [now-i*300,4000,4002,3999,4001,4000,1,1] for i in range(120,-1,-1)]}})
     with sync_playwright() as playwright:
         browser=playwright.chromium.launch(channel="chrome",headless=True)
         page=browser.new_page()
         page.goto(url)
         page.click("[data-id=lab]")
         expect(page.locator("#labSummary")).to_contain_text("Closed trades")
+        page.click("[data-lab=gold]")
+        expect(page.locator("#goldStatus")).to_contain_text("DISCONNECTED")
+        expect(page.locator("#goldRecipes tbody tr")).to_have_count(10)
+        expect(page.locator("#goldSignals tbody tr")).to_have_count(10)
+        expect(page.locator("#goldValidation")).to_contain_text("-74.259")
         page.click("[data-lab=experiment]")
         expect(page.locator("#labRun")).to_be_visible()
         page.click("[data-lab=charts]")
-        expect(page.locator("#labChartStatus")).to_contain_text("Test COMEX")
-        page.goto(url+"/wickline/#s=STRATA%3AGC%3DF&tf=5m")
-        expect(page.locator("#strata-market")).to_be_visible(timeout=15000)
-        expect(page.locator("#strata-market option[value='STRATA:GC=F']")).to_have_text("COMEX Gold futures",timeout=15000)
+        expect(page.locator("#labChartStatus")).to_contain_text("Elefin MT5")
+        page.select_option("#labSource","KRAKEN")
+        expect(page.locator("#labChartStatus")).to_contain_text("Kraken spot")
+        expect(page.locator("#labContract option")).to_have_count(3)
+        page.goto(url+"/wickline/#s=STRATA%3AKRAKEN_BTCUSD&tf=5m")
+        expect(page.locator("#chart-source")).to_have_value("KRAKEN")
+        expect(page.locator("#strata-context")).to_contain_text("Kraken spot", timeout=15000)
+        page.select_option("#chart-source","ELEFIN")
+        expect(page.locator("#strata-market")).to_have_value("STRATA:ELEFIN_XAUUSD")
+        expect(page.locator("#strata-context")).to_contain_text("Elefin MT5")
+        page.select_option("#chart-source","KRAKEN")
+        expect(page.locator("#strata-context")).to_contain_text("Kraken spot")
+        rt.chart_snapshot={}
+        page.select_option("#chart-source","ELEFIN")
+        expect(page.locator("#strata-market")).to_contain_text("Disconnected")
+        expect(page.locator("#strata-context")).not_to_contain_text("Kraken")
         browser.close()
 

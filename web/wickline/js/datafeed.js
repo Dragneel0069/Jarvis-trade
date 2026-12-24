@@ -29,7 +29,7 @@ export const TIMEFRAMES = ['1m', '5m', '15m', '30m', '1h', '2h', '4h', '1D', '1W
 export { tfById };
 
 export const SOURCES = {
-  STRATA: { name: 'Strata', crypto: false },
+  STRATA: { name: 'Jarvis', crypto: false },
   BINANCE: { name: 'Binance', crypto: true },
   BINANCEF: { name: 'Binance Futures', crypto: true, suffix: '.P' },
   COINBASE: { name: 'Coinbase', crypto: true },
@@ -50,7 +50,7 @@ export function parseSymbol(full) {
 export function displayTicker(full) {
   if (isFormula(full)) return formulaLabel(full, displayTicker);
   const { source, ticker } = parseSymbol(full);
-  if (source === 'STRATA') return ticker.split('@')[0];
+  if (source === 'STRATA') return ticker.split('@')[0].replace(/^(ELEFIN|KRAKEN)_/, '');
   return ticker + (SOURCES[source]?.suffix || '');
 }
 
@@ -833,20 +833,12 @@ class MultiFeed {
 
 export function createFeed(symbol, tf) {
   const parsed = parseSymbol(symbol);
-  if (parsed.source === 'STRATA' && (parsed.ticker.includes('@') || !multiBase(tf))) {
-    return new StrataFeed(parsed.ticker, tf);
+  if (parsed.source !== 'STRATA') {
+    return {async loadInitial(){throw new Error('Select an Elefin or Kraken instrument.');},close(){}};
   }
   const base = multiBase(tf);
-  if (base) return new MultiFeed(createFeed(symbol, base), tf);
-  // A formula of several days is the daily formula grouped, so every leg shares one grid.
-  if (isFormula(symbol)) return new FormulaFeed(symbol, tf, { createFeed, legName: displayTicker });
-  const { source, ticker } = parseSymbol(symbol);
-  if (source === 'BINANCE' || source === 'BINANCEF') return new BinanceFeed(source, ticker, tf);
-  if (source === 'COINBASE') return new CoinbaseFeed(ticker, tf);
-  if (isExchangeSource(source)) return new ExchangeFeed(source, ticker, tf);
-  if (source === 'CRYPTOCAP') return new CryptocapFeed(ticker, tf);
-  if (source === 'VCI') return new VciFeed(ticker, tf);
-  return new YahooFeed(ticker, tf);
+  if (base && !parsed.ticker.includes('@')) return new MultiFeed(createFeed(symbol, base), tf);
+  return new StrataFeed(parsed.ticker, tf);
 }
 
 // ---------------------------------------------------------------------------
@@ -1077,15 +1069,7 @@ export class QuoteStream {
       const { source, ticker } = parseSymbol(s);
       if (!(by[source] ||= []).includes(ticker)) by[source].push(ticker);
     }
-    for (const src of ['BINANCE', 'BINANCEF']) if (by[src]) this.startBinance(src, by[src], gen);
     if (by.STRATA) watchStrata(this, by.STRATA, gen);
-    if (by.COINBASE) this.startCoinbase(by.COINBASE, gen);
-    for (const src of Object.keys(EXCHANGE_SOURCES)) if (by[src]) streamExchangeQuotes(this, src, by[src], gen);
-    if (by.CRYPTOCAP) streamCryptocapQuotes(this, by.CRYPTOCAP, gen);
-    if (by.VCI) streamVciQuotes(this, by.VCI, gen);
-    // VCI quotes come from its own price board above, so its symbols are not sent to Yahoo.
-    const yahoo = Object.entries(by).filter(([k]) => !SOURCES[k]?.crypto && k !== 'CRYPTOCAP' && k !== 'VCI' && k !== 'STRATA').flatMap(([, v]) => v);
-    if (yahoo.length) this.startYahoo(yahoo, gen);
   }
 
   emit(full, price, open) {

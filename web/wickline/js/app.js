@@ -128,9 +128,7 @@ const TOOL_GROUPS = [
 ];
 
 const DEFAULT_WATCHLIST = [
-  'BINANCE:BTCUSDT', 'BINANCE:ETHUSDT', 'BINANCE:SOLUSDT', 'BINANCEF:BTCUSDT',
-  'YAHOO:AAPL', 'YAHOO:NVDA', 'YAHOO:TSLA', 'YAHOO:MSFT',
-  'YAHOO:SPY', 'YAHOO:^GSPC', 'YAHOO:EURUSD=X', 'YAHOO:GC=F',
+  'STRATA:KRAKEN_BTCUSD', 'STRATA:KRAKEN_ETHUSD', 'STRATA:KRAKEN_SOLUSD',
 ];
 
 const STATUS_TEXT = {
@@ -150,7 +148,8 @@ const b64decode = (b) => new TextDecoder().decode(Uint8Array.from(atob(b), (c) =
 // ---------------------------------------------------------------------------
 
 function applyHash(state, hash) {
-  if (hash.get('s')) state.symbol = hash.get('s');
+  const requested=hash.get('s');
+  if (requested && /^STRATA:(ELEFIN_|KRAKEN_|.+@[a-f0-9]{32}$)/.test(requested)) state.symbol=requested;
   if (tfIdOf(hash.get('tf'))) state.tf = tfIdOf(hash.get('tf')); // any timeframe: 45m, 4h, 1D…
 }
 
@@ -169,7 +168,7 @@ function loadWorkspace() {
   }
   let w = store.get('workspace', null);
   if (!w || !Array.isArray(w.charts) || !w.charts.length) {
-    w = { layout: '1', active: 0, charts: [store.get('state', {symbol:'STRATA:GC=F', tf:'5m'})] };
+    w = { layout: '1', active: 0, charts: [store.get('state', {symbol:'STRATA:ELEFIN_XAUUSD', tf:'5m'})] };
   }
   w.charts = w.charts.map(normalizeChartState);
   w.layout = layoutOf(w.layout).id;
@@ -620,7 +619,7 @@ function syncHeader() {
   $('#rp-btn').classList.toggle('on', !!(v.replay || v.replayPick));
   $('#rp-btn').title = v.replay || v.replayPick ? t('app.hdr.rpExit') : t('app.hdr.rpTip');
   const src = SOURCES[v.source];
-  $('#source').textContent = v.source === 'STRATA' ? 'Strata' : v.source === 'FORMULA' ? t('formula.sourceNote')
+  $('#source').textContent = v.source === 'STRATA' ? (v.state.symbol.startsWith('STRATA:KRAKEN_')?'Kraken':'Elefin') : v.source === 'FORMULA' ? t('formula.sourceNote')
     : src?.crypto
     ? t('app.src.crypto', { name: src.name })
     : v.source === 'VCI'
@@ -1491,17 +1490,8 @@ const marketsList = new MarketBrowser($('#mk-rows'), $('#mk-count'), {
 const mkSelect = $('#mk-group');
 const mkSector = $('#mk-sector');
 const option = (g) => `<option value="${g.id}">${esc(g.title)}${g.items ? ` (${g.items.length})` : ''}</option>`;
-function buildMarketSelect(server) {
-  // Yahoo screeners need the server; on a static site the US lists are names only and
-  // prices fill in from the live stream.
-  const usLabel = server ? t('app.mk.complete') : t('app.mk.completeStatic');
-  mkSelect.innerHTML = `
-    <option value="strata">Strata markets</option>
-    <optgroup label="${esc(usLabel)}">${MARKET_GROUPS.filter((g) => g.universe).map(option).join('')}</optgroup>
-    <optgroup label="${esc(t('app.mk.popular'))}">${MARKET_GROUPS.filter((g) => g.items).map(option).join('')}</optgroup>
-    ${server ? `<optgroup label="${esc(t('app.mk.screeners'))}">${MARKET_GROUPS.filter((g) => g.screener).map(option).join('')}</optgroup>` : ''}`;
-  mkSelect.value = store.get('marketGroup', 'all:us-stocks');
-  if (!mkSelect.value) mkSelect.value = 'all:us-stocks';
+function buildMarketSelect() {
+  mkSelect.innerHTML = '<option value="strata">Elefin and Kraken</option>';
 }
 buildMarketSelect(false);
 

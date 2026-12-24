@@ -19,9 +19,23 @@ def test_quant_report_keeps_closed_trades_and_labels():
     assert len(out["portfolio"])==2
 
 
-def test_comex_feed_never_substitutes_cfd(monkeypatch):
-    lab._cache.clear()
-    monkeypatch.setattr(lab,"public_json",lambda _:{"chart":{"result":[{"meta":{"exchangeName":"OTHER"}}]}})
+def test_only_jarvis_chart_sources(monkeypatch):
+    import chart_feeds
     import pytest
-    with pytest.raises(ValueError,match="COMEX"):
-        lab.futures("GC=F","5m")
+    lab._cache.clear()
+    monkeypatch.setattr(lab, "public_json", lambda _: {"error":["Unavailable"]})
+    for symbol in ["GC=F", "ELEFIN_XAUUSD", "KRAKEN_XAUUSD", "KRAKEN_BTCUSD"]:
+        with pytest.raises(ValueError):
+            chart_feeds.candles({}, symbol, "5m")
+
+
+def test_research_network_policy():
+    import pytest
+    for url in ("https://api.kraken.com/0/public/Time","https://query1.finance.yahoo.com/v8/"):
+        lab.check_destination(url)
+    for url in ("http://api.kraken.com/", "https://api.kraken.com.example.com/",
+                "https://api.kraken.com:8888", "https://user@api.kraken.com/"):
+        with pytest.raises(ValueError):
+            lab.check_destination(url)
+    with pytest.raises(ValueError):
+        lab.ResearchRedirect().redirect_request(None,None,302,"",{},"https://example.com")

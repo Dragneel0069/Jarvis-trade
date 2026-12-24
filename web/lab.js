@@ -147,22 +147,73 @@ window.jarvisLab = (() => {
   }
   el("flowRefresh").onclick=flow;el("flowSymbol").onchange=flow;
   el("flowAuto").onchange=()=>{clearInterval(flowTimer);if(el("flowAuto").checked)flowTimer=setInterval(()=>{if(view==="lab"&&active==="flow")flow()},10000)};
-  el("labChartCheck").onclick=async()=>{
-    try{
-      const r=await api("/api/live/candles?symbol="+encodeURIComponent(el("labContract").value)+"&interval=5m");
+  let chartRequest=0;
+  const source=el("labSource"), instrument=el("labContract");
+  if(localStorage.jarvisChartSource==="KRAKEN")source.value="KRAKEN";
+  async function refreshChart(){
+    const id=++chartRequest, provider=source.value, previous=instrument.value;
+    el("labPriceChart").replaceChildren();
+    el("labOpenChart").disabled=true;
+    instrument.replaceChildren();
+    el("labChartStatus").textContent="Loading markets…";
+    try {
+      const catalog=await api("/api/live/catalog");
+      if(id!==chartRequest)return;
+      const markets=catalog.instruments.filter(i=>i.symbol.startsWith(provider+"_"));
+      instrument.replaceChildren(...markets.map(i=>new Option(i.label,i.symbol)));
+      if(!markets.length)throw Error("Elefin MT5 disconnected · Verify the account and scanner feed, then refresh markets.");
+      if(markets.some(i=>i.symbol===previous))instrument.value=previous;
+      const params=new URLSearchParams({symbol:instrument.value,interval:"5m"});
+      el("labOpenChart").disabled=false;
+      const r=await api("/api/live/candles?"+params,{headers:{"X-Workspace":catalog.workspace||""}});
+      if(id!==chartRequest)return;
       el("labChartStatus").textContent=r.source+" · "+r.candles.length+" bars · latest "+r.candles.at(-1).t+" UTC";
-      line(el("labComexChart"),r.candles.map(c=>c.c),r.label+" · delayed 5m close");
-    }catch(e){el("labChartStatus").textContent=e.message;}
-  };
-  el("labOpenChart").onclick=()=>window.open("/wickline/#"+new URLSearchParams({s:"STRATA:"+el("labContract").value,tf:"5m"}),"_blank","noopener");
+      line(el("labPriceChart"),r.candles.map(c=>c.c),r.label+" · 5m close");
+    }catch(e){if(id===chartRequest)el("labChartStatus").textContent=e.message;}
+  }
+  source.onchange=()=>{localStorage.jarvisChartSource=source.value;refreshChart();};
+  instrument.onchange=el("labChartCheck").onclick=refreshChart;
+  el("labOpenChart").onclick=()=>window.open("/wickline/#"+new URLSearchParams({s:"STRATA:"+instrument.value,tf:"5m"}),"_blank","noopener");
+  let goldRequest=0;
+  function clearGold(reason) {
+    goldRequest++;
+    el("goldStatus").textContent=reason;
+    for(const id of ["goldMetrics","goldDecision","goldRecipes","goldVersion","goldValidation","goldSignals","goldExits"])el(id).replaceChildren();
+  }
+  async function gold(){
+    const key=data?.key, id=++goldRequest;
+    if(!key)return clearGold("DISCONNECTED · Waiting for verified MT5 account");
+    try {
+      const r=await query("lab/gold");
+      if(id!==goldRequest || key!==data?.key)return;
+      const v=r.validation, live=r.feed==="LIVE";
+      el("goldStatus").textContent=[r.feed,r.mode,r.reason,r.time?new Date(r.time*1000).toISOString():""].filter(Boolean).join(" · ");
+      metric(el("goldMetrics"),{"Market regime":live?r.regime:null,"Spread ($)":live?r.spread:null,"Paper trades":r.count,"Net ($)":r.net,"Drift":r.drift?"Paused":r.count>=20?"Stable":"Collecting"});
+      el("goldDecision").textContent=live?[r.decision,r.position?"Entry "+fmt(r.position.entry)+" · Mark P/L "+fmt(r.mark):""].filter(Boolean).join(" · "):"New entries paused";
+      el("goldRecipes").innerHTML=table(["Rank","ID","Recipe","Side","Model score","Selected"],r.recipes.map(([k,name],i)=>{
+        const s=live&&r.scores?.find(x=>x[0]===k);
+        return [i+1,String(k),name,s?(s[1]>0?"Long":"Short"):null,s?fmt(s[2]*100)+"%":null,live&&r.selected?.includes(k)?"Yes":"—"];
+      }));
+      el("goldVersion").textContent=[v.version,v.test_days+" sessions through "+v.test_end,v.eligible?"Passed validation":"Failed validation"].join(" · ");
+      el("goldValidation").innerHTML=table(["Filter","Trades","Wins","Net ($)","Stress ($)"],[["On",v.filtered],["Off",v.baseline]].map(([label,x])=>[label,x.trades,x.wins,x.net,x.stress]));
+      el("goldSignals").innerHTML=table(["ID","Signals","Accepted","All net ($)","Accepted net ($)"],r.recipes.map(([k])=>{
+        const d=v.diagnostics[k];
+        return [String(k),d.signals,d.accepted,d.net,d.filtered_net];
+      }));
+      el("goldExits").innerHTML=r.trades?.length?table(["Opened (IST date)","Recipes","Side","Entry","Exit","Net ($)"],r.trades.map(t=>[t.day,t.recipes.join(", "),t.side>0?"Long":"Short",t.entry,t.exit,t.net])):"No closed paper positions";
+    } catch(e) {
+      if(id===goldRequest)clearGold("DISCONNECTED · "+e.message);
+    }
+  }
+  setInterval(()=>{if(view==="lab"&&active==="gold")gold()},5000);
   el("labTabs").onclick=e=>{
     const b=e.target.closest("[data-lab]");if(!b)return;
     active=b.dataset.lab;
     for(const x of el("labTabs").querySelectorAll("button"))x.classList.toggle("selected",x===b);
-    for(const [name,id] of [["overview","labOverview"],["experiment","labExperiment"],["flow","labFlow"],["charts","labCharts"]])el(id).hidden=active!==name;
-    if(active==="experiment")saved();if(active==="flow")flow();if(active==="charts")el("labChartCheck").click();
+    for(const [name,id] of [["gold","labGold"],["overview","labOverview"],["experiment","labExperiment"],["flow","labFlow"],["charts","labCharts"]])el(id).hidden=active!==name;
+    if(active==="gold")gold();if(active==="experiment")saved();if(active==="flow")flow();if(active==="charts")el("labChartCheck").click();
   };
-  el("labRefresh").onclick=()=>active==="overview"?report():active==="flow"?flow():active==="charts"?el("labChartCheck").click():null;
+  el("labRefresh").onclick=()=>active==="gold"?gold():active==="overview"?report():active==="flow"?flow():active==="charts"?el("labChartCheck").click():null;
   el("labModel").onchange=el("labSymbol").onchange=report;
-  return {open(){if(lastKey!==data?.key){lastKey=data?.key;lastReport=null;lastResult=null;el("labModel").value="";el("labSymbol").value="";el("labResults").textContent="";el("labWalk").textContent="";el("labDecay").textContent="";el("labTrades").textContent="";el("labDownload").disabled=true;el("labReplayChart").disabled=true;return report();}if(!lastReport&&active==="overview")return report();}};
+  return {open(){if(lastKey!==data?.key){clearGold("Waiting for account");lastKey=data?.key;if(active==="gold")gold();lastReport=null;lastResult=null;el("labModel").value="";el("labSymbol").value="";el("labResults").textContent="";el("labWalk").textContent="";el("labDecay").textContent="";el("labTrades").textContent="";el("labDownload").disabled=true;el("labReplayChart").disabled=true;return report();}if(!lastReport&&active==="overview")return report();}};
 })();

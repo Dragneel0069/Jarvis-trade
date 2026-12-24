@@ -13,8 +13,7 @@ import { detectFormula, formatFormula, resolveFormula, symbolAt, quoteSymbol } f
 
 /** Every source's results for a query, merged and ranked like the search box shows them. */
 export async function searchAll(q) {
-  const [strata, yahoo, crypto] = await Promise.all([strataSearch(q).catch(() => []), searchYahoo(q).catch(() => []), searchCrypto(q).catch(() => [])]);
-  return mergeResults([strata, yahoo, crypto, searchCryptocap(q)], q);
+  return strataSearch(q).catch(() => []);
 }
 
 // A formula's lookups, kept for the session: charting the same formula again needs no searches.
@@ -107,7 +106,7 @@ function typeLabel(word) {
 /** Where a result's data comes from, shown as a badge on its row. */
 function sourceOf(r) {
   const src = parseSymbol(r.full).source;
-  if (src === 'STRATA') return { key: 'strata', label: 'Strata' };
+  if (src === 'STRATA') return { key: 'strata', label: 'Jarvis' };
   if (src === 'BINANCE') return { key: 'binance', label: 'Binance' };
   if (src === 'BINANCEF') return { key: 'binance', label: 'Binance Futures' };
   if (src === 'COINBASE') return { key: 'coinbase', label: 'Coinbase' };
@@ -216,10 +215,8 @@ export class SymbolSearch {
       `<button type="button" data-asset="${id}" aria-pressed="${id === this.asset}" class="${id === this.asset ? 'on' : ''}">${t(`search.filter.${id}`)}</button>`
     )).join('');
     // FORMULA is a computed chart, not a venue, so it is not offered here.
-    const venues = ['all', ...Object.keys(SOURCES).filter((id) => id !== 'FORMULA')];
-    this.venueSel.innerHTML = venues.map((id) => (
-      `<option value="${id}"${id === this.venue ? ' selected' : ''}>${id === 'all' ? t('search.venue.all') : esc(SOURCES[id].name)}</option>`
-    )).join('');
+    this.venueSel.innerHTML='<option value="all">All sources</option><option value="ELEFIN">Elefin</option><option value="KRAKEN">Kraken</option>';
+    this.venueSel.value=this.venue;
   }
 
   /** The watchlist's symbols as search rows (the watchlists chip, and an empty search). */
@@ -238,7 +235,7 @@ export class SymbolSearch {
     this.input.value = text;
     this.input.focus();
     this.query();
-    warmSymbolLists();
+
   }
 
   query() {
@@ -260,18 +257,7 @@ export class SymbolSearch {
     strataSearch(sq || '').then((rows) => {
       if (seq === this.seq) { this.strata = rows; this.render(q); }
     }).catch(() => {});
-    if (!sq) return;
-    searchCrypto(sq)
-      .then((rows) => { if (seq === this.seq) { this.crypto = rows; this.render(q); } })
-      .catch(() => { if (seq === this.seq) { this.crypto = []; this.render(q); } });
-    this.yahooTimer = setTimeout(() => {
-      searchYahoo(sq)
-        .then((rows) => { if (seq === this.seq) { this.yahoo = rows; this.render(q); } })
-        .catch(() => { if (seq === this.seq) { this.yahoo = []; this.render(q); } });
-      searchVci(sq)
-        .then((rows) => { if (seq === this.seq && rows.length) { this.vci = rows; this.render(q); } })
-        .catch(() => {});
-    }, 220);
+
   }
 
   /** The formula symbol under the caret ({ start, end, symbol }), or null. Sets formulaLike. */
@@ -299,23 +285,8 @@ export class SymbolSearch {
     // Empty: the popular symbols (one chip's class when one is picked), then crypto market cap
     // and dominance in a section of their own; with the watchlists chip, the watchlist itself.
     const watchlist = new Set(activeWatchSymbols());
-    const filters = { asset: this.asset, venue: this.venue, watchlist };
-    // Filtering each source before mergeResults ranks them: its 60-row cap then applies to the
-    // rows this chip and venue keep, so a narrow chip is not starved by rows from other classes.
-    const keep = (list) => filterRows(list, filters);
-    const rows = !q
-      ? keep(this.asset === 'watchlists' ? this.watchRows()
-        : this.asset === 'all' ? [...this.strata, ...POPULAR, ...CRYPTOCAP_IDS.map(cryptocapRow)]
-          : [...this.strata, ...EMPTY_ROWS, ...CRYPTOCAP_IDS.map(cryptocapRow)])
-      : sq ? mergeResults([keep(this.strata), keep(this.yahoo), keep(this.crypto), keep(this.vci), keep(searchCryptocap(sq))], sq) : [];
-    // A formula (GC=F/SI=F, issue #69): "Chart formula" first, or after the results when the text is
-    // more likely a ticker with a dash (BTC-USD). Text that doesn't read as one says why, first.
-    const formula = q ? detectFormula(q) : null;
-    if (formula?.error) rows.unshift({ formulaError: formula.error });
-    else if (formula) {
-      const row = { formula, full: '' };
-      if (formula.ambiguous) rows.push(row); else rows.unshift(row);
-    }
+    const rows = filterRows(this.strata,{asset:this.asset,venue:'all',watchlist})
+      .filter(r=>this.venue==='all'||r.full.startsWith('STRATA:'+this.venue+'_'));
     this.rows = rows;
     let html = q ? '' : `<div class="sr-section">${t(this.asset === 'all' ? 'search.popular' : `search.filter.${this.asset}`)}</div>`;
     rows.forEach((r, i) => {

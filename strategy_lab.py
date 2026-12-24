@@ -2,8 +2,8 @@
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.request import Request, urlopen
-from urllib.parse import urlencode
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.parse import urlencode, urlsplit
 import json
 import math
 import random
@@ -13,16 +13,31 @@ import time
 
 ROOT = Path(__file__).resolve().parent
 ARCHIVE = ROOT.parent / "Nautilus_Research_Lab" / "data"
-FUTURES = {"GC=F": "COMEX Gold futures", "SI=F": "COMEX Silver futures", "HG=F": "COMEX Copper futures"}
 CRYPTO = {"BTCUSD": "XBTUSD", "ETHUSD": "ETHUSD", "SOLUSD": "SOLUSD"}
 _cache = {}
 _depth_history = defaultdict(list)
 _lock = threading.Lock()
 
 
+def check_destination(url):
+    network = json.loads((ROOT / "research-network.json").read_text())["network"]
+    target = urlsplit(url)
+    if (network["type"] != "restricted" or target.scheme != "https"
+            or target.hostname not in network["allowed_domains"]
+            or target.username is not None or target.port not in (None, 443)):
+        raise ValueError("Destination outside Strategy Lab network policy")
+
+
+class ResearchRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        check_destination(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def public_json(url):
+    check_destination(url)
     request = Request(url, headers={"User-Agent": "Mozilla/5.0 JarvisResearch/1.0"})
-    with urlopen(request, timeout=12) as response:
+    with build_opener(ResearchRedirect()).open(request, timeout=12) as response:
         return json.loads(response.read(12_000_000))
 
 
@@ -35,38 +50,6 @@ def cached(key, seconds, loader):
     with _lock:
         _cache[key] = (time.monotonic(), result)
     return result
-
-
-def catalog():
-    return {"instruments": [{"symbol": s, "label": label, "market": "Futures", "group": "COMEX",
-                             "decimals": 2} for s, label in FUTURES.items()]}
-
-
-def futures(symbol, interval):
-    if symbol not in FUTURES or interval not in ("5m", "15m", "1h", "1d"):
-        raise ValueError("Select a supported COMEX contract and interval")
-    def fetch():
-        query = urlencode({"range": "5d" if interval in ("5m", "15m") else "1mo", "interval": interval})
-        from urllib.parse import quote
-        result = public_json("https://query1.finance.yahoo.com/v8/finance/chart/" + quote(symbol, safe="") + "?" + query)["chart"]["result"][0]
-        meta = result["meta"]
-        if meta.get("exchangeName") != "CMX" and meta.get("fullExchangeName") != "COMEX":
-            raise ValueError("Provider did not identify the contract as COMEX")
-        values = result["indicators"]["quote"][0]
-        candles = []
-        for i, stamp in enumerate(result["timestamp"]):
-            prices = [values[k][i] for k in ("open", "high", "low", "close")]
-            if any(v is None or not math.isfinite(v) for v in prices):
-                continue
-            candles.append(dict(zip(("o", "h", "l", "c"), prices),
-                                t=datetime.fromtimestamp(stamp, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S"),
-                                v=values.get("volume", [0]*len(result["timestamp"]))[i] or 0))
-        if not candles:
-            raise ValueError("COMEX provider returned no candles")
-        return dict(symbol=symbol, interval=interval, market="Futures", label=FUTURES[symbol],
-                    source="Yahoo Finance / COMEX delayed, rolling front contract", decimals=2,
-                    currency="USD", is_live=False, candles=candles, provider_time=meta.get("regularMarketTime"))
-    return cached(("futures",symbol,interval), 30, fetch)
 
 
 def stats(values):

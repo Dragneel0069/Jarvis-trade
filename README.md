@@ -79,3 +79,11 @@ Across all monitored symbols, completed fixed-target DEMO setups use the executa
 Armed DEMO and enabled REAL automatically tighten SL on reconciled Jarvis positions, including existing positions and manual Place Trade clicks. REAL entries remain manual. External MT5 positions stay under user control. The optional strategy trail switch is separate. Disable execution or use emergency stop to pause step updates.
 
 R is the distance from the actual fill to the original submitted stop. At 1R the SL advances to entry and at 2R to +1R. The worker checks live Bid for buys or Ask for sells and available tick history after the fill second, replaying up to six hours per position per scan after restart. Missing ticks can miss a crossing. A retracement may prevent a step until the price clears broker distances again. Starting at 2.25R, SL trails 0.5R behind the last completed quarter-R step. TP advances to at least 4.5R at 3.5R, 5R at 4.25R, 5.5R at 4.75R and another half R at each half-R interval. Tighter stops and farther targets are preserved. Closer targets can be extended once 3.5R is reached. There are no partial sales. The broker may fill the previous target before the next update. Verified open positions from the retired model retain their legacy 4R target correction. Each change requires broker verification before the next. Entry price excludes fees and slippage.
+
+## Gold paper lab
+
+Open **Strategy Lab → Gold paper lab** for ten ranked Strata XAU/USD recipes, historical validation and account-specific paper monitoring. The included model failed validation and stays in observation mode. See [Gold paper lab](GOLD_LAB.md) for results, assumptions and offline retraining.
+
+## Chart sources
+
+Use **Strategy Lab → Wickline charts → Chart source** to choose Elefin MT5 or Kraken spot. The full chart has the same switch. See [Strategy Lab](STRATEGY_LAB.md) for instruments, refresh timing and volume conventions. The scanner and trade tickets always use the connected MT5 account.
