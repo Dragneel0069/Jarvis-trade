@@ -402,7 +402,7 @@ def matching_zone(zones, side, attempt):
 
 
 def entry_minutes(symbol):
-    return 1 if str(symbol).upper().startswith("XAUUSD") else ENTRY_MINUTES
+    return ENTRY_MINUTES
 
 
 def local_sweep(confirmed_swings, bars, zone, side):

@@ -73,13 +73,13 @@ def test_existing_controls_migrate_and_keep_existing_choices(tmp_path):
     assert enabled[mtf.MODEL]["auto"]
     assert not enabled["jarvis4"]["auto"]
 
-def test_gold_uses_confirmed_local_sweep_only_inside_htf_poi():
+def test_shared_timeframe_and_confirmed_local_sweep_only_inside_htf_poi():
     from mtf_liquidity_sd import entry_minutes, local_sweep, Poi
     zone=Poi("1H",1,97,99,75,0)
     confirmed=dict(kind="L",p=98,t=60,known=180)
     candle=dict(t=240,end=300,o=98.2,c=98.5,h=98.7,l=97.6)
     earlier=dict(t=180,end=240,o=98.2,c=98.2,h=98.7,l=98.01)
-    assert entry_minutes("XAUUSD")==1
+    assert entry_minutes("XAUUSD")==5
     assert entry_minutes("EURUSD")==5
     assert local_sweep([confirmed],[earlier,candle],zone,1).price==98
     assert local_sweep([dict(confirmed,known=300)],[earlier,candle],zone,1) is None

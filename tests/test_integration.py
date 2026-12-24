@@ -32,7 +32,11 @@ def test_scanner(tmp_path):
     import time
 
     clock.epoch = time.time()
-    m = MultiMT5(clock, ("XAUUSD.a",))
+    import ranked
+    import aurora
+    settings=aurora.normalize_settings(dict(settings,watchlist_mode="all",max_symbols=1))
+    assert settings["watchlist_mode"]=="market_watch"
+    m = MultiMT5(clock, ("XAUUSD.a","EURUSD","BTCUSD"))
     m.account.currency = "USD"
     m.account.server = "Elefin-Demo"
     m.positions_get = m.orders_get = lambda: ()
@@ -46,6 +50,15 @@ def test_scanner(tmp_path):
             st = scan.poll()
             rt.step(m, st)
             clock.advance(3)
+        assert set(st["symbols"]) == {"XAUUSD.a","EURUSD","BTCUSD"}
+        assert "EURGBP.hidden" not in m.quote_requests
+        for row in st["symbols"].values():
+            for field in ("summary","analysis"):
+                assert set(ranked.LABELS) <= {card["model"] for card in row[field]["models"]}
+        rt.update_paper(scan)
+        assert set(rt.paper)==set(st["symbols"])
+        m.instruments["BTCUSD"].visible=False
+        assert set(scan.poll(True)["symbols"])=={"XAUUSD.a","EURUSD"}
         assert rt.connected and rt.summary()["rows"] and rt.summary()["shadow"], rt.info
         assert (
             rt.session.db.home / "shadow_research/SHADOW_DASHBOARD.html"

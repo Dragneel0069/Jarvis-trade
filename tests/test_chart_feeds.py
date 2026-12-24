@@ -19,8 +19,10 @@ def test_elefin_requires_verified_account_and_converts_broker_clock(monkeypatch)
     assert result["source"].startswith("Elefin MT5")
     assert result["candles"][-1]["t"] == "2026-04-06T03:50:00"
     monkeypatch.setattr(time, "time", lambda: now + 46)
-    with pytest.raises(ValueError, match="Stale"):
-        charts.candles(snapshot, "ELEFIN_" + SYMBOL, "5m")
+    assert not charts.candles(snapshot, "ELEFIN_" + SYMBOL, "5m")["is_live"]
+    assert charts.instruments(snapshot)[0]["status"] == "STALE"
+    scan.last_state["symbols"][SYMBOL]["live"] = False
+    assert charts.instruments(charts.capture(scan, who))[0]["label"] == SYMBOL
     connection.update(server="Other")
     assert not charts.capture(scan, (123, "Other", 0))
 

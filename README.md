@@ -2,6 +2,17 @@
 
 Windows MT5 scanner, manual planner, position monitor, journal and searchable vault. Fresh installations default to DRY_RUN. This PC uses MODE=DEMO. Choose Controls → Enable DEMO auto on login to set AUTO_DEMO_ON_LOGIN=true. Connecting the configured Elefin demo with Algo Trading enabled starts automatic entries after reconciliation. A real MT5 login is manual only. See [deployment](DEPLOYMENT.md).
 
+## Repair a mixed installation on Windows
+
+Extract the ZIP outside the installed folder. When it is safe to stop automatic position management, run **Repair_Jarvis.bat**. This uses the existing installation at `C:\AA_Trading\Trading_jarvis`, sets STOP, requests a clean shutdown, backs up and replaces application files, and checks that the new server bound its port with all 19 strategy IDs. It leaves STOP active. Controls should display **J19.3 · 19 strategies · 10 Strata**. Verify the account, scope and DEMO switches before enabling any trading.
+
+## Upgrade an installed copy on Windows
+
+1. Wait until Jarvis is no longer needed for position management. Run **Shutdown.bat** in the existing installation. This leaves the STOP flag in place.
+2. Extract this release to a separate folder. Run **Update_Jarvis.bat** there. It uses the Python environment in `C:\AA_Trading\Trading_jarvis`, checks both Jarvis locks, backs up the release files it replaces next to the installation and verifies the copies. It preserves .env, data, core/config.json and the virtual environment. Keep a separate backup of any local code edits.
+3. Run **Start.bat** in the original installation and reload the browser with Ctrl+F5. Verify **Controls → J19.3 · 19 strategies · 10 Strata**. Review the account and auto-entry permissions while disarmed. The updater leaves execution stopped.
+4. Choose **Market Watch only** in Controls. Jarvis follows the visible MT5 list. Hide unwanted instruments in MT5 if an earlier release subscribed to them.
+
 ## Windows quick start
 
 1. Install 64-bit Python 3.12 with the py launcher and the MT5 desktop terminal. Sign into the intended terminal yourself. Keep a single terminal open or set MT5_PATH in .env.
@@ -44,7 +55,11 @@ Open Scanner & charts, then 60%+ / Needs Attention. SL and TP are prefilled for 
 
 For strict offline history comparisons, see [VERIFICATION.md](VERIFICATION.md) and use compare_history.py with --require-lots. DEMO compatibility reports appear in the account-specific demo_execution and strategy_execution folders.
 
-## Twelve scanner strategies
+## Nineteen scanner strategies
+
+All nine active Jarvis models and ten ranked Strata rules apply to the same MT5 symbol list. History loads in batches. Unavailable quotes, incomplete history, missing comparison symbols or closed markets can prevent a signal. Broker-specific tick, spread, margin and permission checks still apply.
+
+The ten rules use the first qualifying five-minute close per six-hour window starting at 03:15, 09:15, 15:15 and 21:15 IST. The stop is one tick outside the latest five bars or the available shorter window. Initial target distance is four times the risk. New rules start with scanning on, alerts and DEMO auto entry off. Rule-based DEMO tickets are separate from the experimental paper filter. REAL entries remain manual. Historical ranking on one market provides no evidence of performance elsewhere.
 
 Choose a chart market and select See pattern & levels, or use the guide library. Illustrated example has a step sequence, both directions and a failure path. This market uses a fixed capture. Use Refresh snapshot to request a new view of the selected instrument. See [strategy comparisons and assumptions](VIDEO_RULES.md).
 
@@ -52,11 +67,11 @@ Market Maker, Sweep + iFVG / Breaker and Wyckoff + SMT each use the institutiona
 
 ## Background signals and Telegram
 
-The running worker scans the configured symbol universe with the browser closed. Markets and Scanner & charts include six SMC models, three institutional reversals and two additional models. Multiple timeframes and sides may produce several cards for the same strategy. London ORB uses the guarded minimum-lot DEMO gateway. A simulated open position from history is labelled TRACKING and is not a new entry. A waiting or stale symbol is for review only.
+The running worker scans the configured symbol universe with the browser closed. The scanner uses the active strategy list in Controls. Multiple timeframes and sides may produce several cards for the same strategy. London ORB uses the guarded minimum-lot DEMO gateway. A simulated open position from history is labelled TRACKING and is not a new entry. A waiting or stale symbol is for review only.
 
-Open Markets → Signal settings or Controls → Signal settings. Preferences are account-specific in data/<account>/signal-settings.json. Live scan controls whether a model is monitored and presented. The shared original feature calculations still run so that other strategies keep their baseline inputs. Telegram controls strategy alerts independently of operational safety alerts. Auto trade is available for all 11 on the configured DEMO. Switching off live scanning for an approved model also clears that model's automatic entry permission. Re-enabling scanning does not restore automatic entry. Change preferences while disarmed. The scan switches and ORB retest apply to server monitoring as well as the research tab.
+Open Markets → Signal settings or Controls → Signal settings. Preferences are account-specific in data/<account>/signal-settings.json. Live scan controls whether a model is monitored and presented. The shared original feature calculations still run so that other strategies keep their baseline inputs. Telegram controls strategy alerts independently of operational safety alerts. Auto trade is available for all 19 on the configured DEMO. Switching off live scanning for an approved model also clears that model's automatic entry permission. Re-enabling scanning does not restore automatic entry. Change preferences while disarmed. The scan switches and ORB retest apply to server monitoring as well as the research tab.
 
-The server starts with a silent baseline per feed, refreshes closed M5 history in rotation and evaluates the two supplemental models after history or twin updates. Progress is rule completion, never a probability. The two supplemental models use five milestones per pattern. WATCH indicates 3/5, FORMING 4/5, READY 5/5 from an actual strategy confirmation. Not every pattern has an intermediate stage. Original checklists use their own totals. Crossing 60%, 80% or 100% emits the highest new milestone seen in that poll, including actual checklist progress for a fractional jump. The native Flip + Sweep proxy completion is eligible on DEMO. Other discretionary review flags and incomplete confirmations can still block execution. Expiry, invalidation and loss of tracked developing conditions have their own messages. A disarmed account can receive alerts. No alert is evidence of a broker fill.
+The server starts with a silent baseline per feed, refreshes closed M5 history in rotation and evaluates London ORB after history or twin updates. Progress is rule completion, never a probability. London ORB uses five milestones per pattern. WATCH indicates 3/5, FORMING 4/5, READY 5/5 from an actual strategy confirmation. Not every pattern has an intermediate stage. Original checklists use their own totals. Crossing 60%, 80% or 100% emits the highest new milestone seen in that poll, including actual checklist progress for a fractional jump. The native Flip + Sweep proxy completion is eligible on DEMO. Other discretionary review flags and incomplete confirmations can still block execution. Expiry, invalidation and loss of tracked developing conditions have their own messages. A disarmed account can receive alerts. No alert is evidence of a broker fill.
 
 The first observation after startup, account change, settings refresh or a feed interruption suppresses historical notifications. Duplicate events are recorded per account in SQLite. Recent alerts and the event journal are available without Telegram. Delivery is best effort. Lost connectivity, stale quotes, a stopped worker, missing twin data or a full notification queue can delay or prevent alerts. The scanner is candle-based and cannot report every intrabar move.
 
@@ -80,9 +95,9 @@ Armed DEMO and enabled REAL automatically tighten SL on reconciled Jarvis positi
 
 R is the distance from the actual fill to the original submitted stop. At 1R the SL advances to entry and at 2R to +1R. The worker checks live Bid for buys or Ask for sells and available tick history after the fill second, replaying up to six hours per position per scan after restart. Missing ticks can miss a crossing. A retracement may prevent a step until the price clears broker distances again. Starting at 2.25R, SL trails 0.5R behind the last completed quarter-R step. TP advances to at least 4.5R at 3.5R, 5R at 4.25R, 5.5R at 4.75R and another half R at each half-R interval. Tighter stops and farther targets are preserved. Closer targets can be extended once 3.5R is reached. There are no partial sales. The broker may fill the previous target before the next update. Verified open positions from the retired model retain their legacy 4R target correction. Each change requires broker verification before the next. Entry price excludes fees and slippage.
 
-## Gold paper lab
+## Multi-asset paper lab
 
-Open **Strategy Lab → Gold paper lab** for ten ranked Strata XAU/USD recipes, historical validation and account-specific paper monitoring. The included model failed validation and stays in observation mode. See [Gold paper lab](GOLD_LAB.md) for results, assumptions and offline retraining.
+Open **Strategy Lab → Multi-asset paper lab** for ten ranked Strata rules on each scanned instrument, historical validation and account-specific paper monitoring. The included model failed validation and stays in observation mode. See [Multi-asset paper lab](GOLD_LAB.md) for results, assumptions and offline retraining.
 
 ## Chart sources
 

@@ -334,11 +334,11 @@ body[data-theme=orbit] :is(input,select,textarea){background:#08192a;color:#e0f7
 <div class="panel"><span class="tag">03 / Risk &amp; readiness</span><h2>Build the trade</h2><div class="grid"><label>Entry price<input id="gEntry" type="number" min="0" step="any"></label><label>Stop loss<input id="gSL" type="number" min="0" step="any"></label><label>Take profit<input id="gTP" type="number" min="0" step="any"></label><label>Account risk %<input id="gRisk" type="number" min="0.01" max="100" step="any" value="0.25"></label></div><p id="gRR" class="muted">Planned R:R: —</p><div class="row" style="margin:8px 0"><button id="target3" type="button">Set 3R target</button><small id="exitAdvice" class="muted"></small></div><label id="costRow" class="check" hidden><input id="costChecked" type="checkbox">Stop has spread / fee room and position size has been verified against actual broker rules.</label><div class="safety-summary"><div><small>MARKET SAFETY</small><b id="safetySummary">Not verified</b></div><button type="button" id="openMarket">Review session &amp; news</button></div><div class="readiness" id="readiness"><div class="ring" id="readinessRing" role="img" aria-label="Checklist completion 0 percent"><div class="ring-inner"><b id="score">0%</b><small>READINESS</small></div></div><div class="readiness-copy"><span id="gateBadge" class="bad">DO NOT ENTER</span><div class="meter"><i id="meterFill"></i></div><p id="checkCount">0 checks complete</p></div></div><div class="message" id="gateReason" aria-live="polite"></div><div class="row"><button class="primary" id="send" disabled>Send Setup to Journal <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button><button id="resetGate">Reset entry checks</button></div><p class="muted" style="margin-top:10px">All applicable rules, direction, risk and manual market checks must pass. A readiness score is not a probability of success.</p></div></div></section>
 <section id="market" class="tab" hidden><section class="panel session-panel" id="marketRadar" aria-labelledby="marketRadarTitle">
   <div class="radar-heading">
-    <div><div class="eyebrow radar-kicker">MARKET INTELLIGENCE / SESSION RADAR</div><h2 id="marketRadarTitle">Gold session pulse</h2><p class="muted radar-sub">XAU/USD &amp; FX context &middot; local clock + conventional market hours</p></div>
+    <div><div class="eyebrow radar-kicker">MARKET INTELLIGENCE / SESSION RADAR</div><h2 id="marketRadarTitle">Market sessions</h2><p class="muted radar-sub">Local time and conventional desk hours</p></div>
     <div class="radar-live"><span class="local-dot"></span><span>LIVE CLOCK</span><b id="radarIst">--:-- IST</b><small id="radarDate"></small></div>
   </div>
   <div class="radar-top">
-    <div class="radar-status" id="radarVolCard" data-level="moderate"><div class="radar-cap">XAU/USD &middot; expected activity</div><div class="radar-main" id="radarVol">--</div><div class="radar-bars" id="radarBars" aria-label="Qualitative activity scale"><i></i><i></i><i></i><i></i></div><p id="radarVolNote"></p></div>
+    <div class="radar-status" id="radarVolCard" data-level="moderate"><div class="radar-cap">Expected desk activity</div><div class="radar-main" id="radarVol">--</div><div class="radar-bars" id="radarBars" aria-label="Qualitative activity scale"><i></i><i></i><i></i><i></i></div><p id="radarVolNote"></p></div>
     <div class="radar-status radar-session"><div class="radar-cap">Current desk session</div><div class="radar-main" id="radarActive">--</div><p id="radarWatch"></p><button id="radarUse" type="button">Use session in Trade planner <span aria-hidden="true">&#8599;</span></button></div>
     <div class="radar-status radar-next"><div class="radar-cap">Next market reference</div><div class="radar-main" id="radarNext">--</div><div class="radar-timer" id="radarCountdown">--</div><p id="radarNextAt"></p></div>
   </div>
@@ -351,7 +351,6 @@ body[data-theme=orbit] :is(input,select,textarea){background:#08192a;color:#e0f7
         <div id="radarTimeline" class="radar-timeline" role="img" aria-label="Today's conventional trading desk sessions in Indian time"></div>
         <div class="radar-key"><span><i style="background:#a58aff"></i>Sydney</span><span><i style="background:#65bbfc"></i>Tokyo</span><span><i style="background:#43e5bc"></i>London</span><span><i style="background:#ffc66d"></i>New York</span><span><i style="background:#f49dcb"></i>London + NY</span></div>
         <div id="radarOverlap" class="radar-overlap"></div>
-        <div class="radar-gc"><b id="radarGc">COMEX GC reference</b><span id="radarGcNote"></span></div>
       </div>
       <div class="radar-inner">
         <div class="radar-inner-head"><b>Key timings</b><small>Local time / IST</small></div>
@@ -360,7 +359,7 @@ body[data-theme=orbit] :is(input,select,textarea){background:#08192a;color:#e0f7
       </div>
     </div>
   </details>
-  <div class="radar-disclosure"><span>Schedule-based guidance only; not live volatility, volume, price data or broker trading status. Holidays, exceptional events and broker hours can differ. No news checks are auto-approved.</span><details><summary>Schedule references</summary><div><a href="https://deriv.com/academy/trading-guides/forex-session-times-and-overlaps" target="_blank" rel="noopener noreferrer">FX session conventions</a> &middot; <a href="https://www.cmegroup.com/markets/metals/precious/gold/specs" target="_blank" rel="noopener noreferrer">CME GC hours</a> &middot; <a href="https://www.lbma.org.uk/prices-and-data/about-lbma-dauly-auction-prices" target="_blank" rel="noopener noreferrer">LBMA auctions</a> &middot; <a href="https://www.bls.gov/schedule/" target="_blank" rel="noopener noreferrer">BLS release calendar</a> &middot; <a href="https://www.nyse.com/trade/trading-information" target="_blank" rel="noopener noreferrer">NYSE hours</a><br>8:20 ET legacy COMEX activity marker follows your supplied reference; it is not an official modern opening time. Reference links require internet.</div></details></div>
+  <div class="radar-disclosure"><span>Schedule-based guidance only; not live volatility, volume, price data or broker trading status. Holidays, exceptional events and broker hours can differ. No news checks are auto-approved.</span><details><summary>Schedule references</summary><div><a href="https://deriv.com/academy/trading-guides/forex-session-times-and-overlaps" target="_blank" rel="noopener noreferrer">FX session conventions</a> &middot; <a href="https://www.bls.gov/schedule/" target="_blank" rel="noopener noreferrer">BLS release calendar</a> &middot; <a href="https://www.nyse.com/trade/trading-information" target="_blank" rel="noopener noreferrer">NYSE hours</a><br>Reference links require internet.</div></details></div>
 </section>
 <div class="panel"><span class="tag">Market safety / manual verification</span><h2>Session and news check</h2><p class="muted" id="marketContext"></p><div class="two"><div><label class="check"><input type="checkbox" id="sessionChecked">Session timing and trading window verified</label><small>Confirm your broker is open and your playbook allows this window.</small></div><div><label class="check"><input type="checkbox" id="newsChecked">High-impact economic releases checked</label><small>Verify actual release dates, time and proximity to your planned trade.</small></div></div><label style="margin-top:14px">Optional market notes<textarea id="marketNotes" rows="3" placeholder="Next scheduled release, spread conditions, allowed session, reason to wait..."></textarea></label><div class="row spread"><small id="marketCheckStatus" aria-live="polite">Manual confirmation required. Checks expire after 60 minutes.</small><button type="button" id="marketToPlanner">Back to trade planner</button></div><p class="muted" style="margin-top:12px">This offline desk does not fetch live news. Calendar references: <a href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener noreferrer">Forex Factory</a> · <a href="https://www.bls.gov/schedule/" target="_blank" rel="noopener noreferrer">BLS</a> · <a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener noreferrer">FOMC</a> (internet required).</p></div></section>
 <section id="lessons" class="tab" hidden>
@@ -415,6 +414,17 @@ const modelDefs={
  range:{name:'Range liquidity rejection',description:'A separate range research model; never classify a range scalp as a confirmed trend runner.',rules:[['Range boundary identified','4H consolidation and a defined high/low range.'],['Boundary liquidity swept','Price takes the relevant boundary and rejects it.'],['LTF structure confirms direction','A completed CHoCH/BOS and displacement support the intended side.'],['Target remains within range','Confirm a realistic target and invalidation rather than assuming a trend breakout.']]}
 };
 Object.assign(modelDefs,{"mm": {"name": "5m Market Maker Buy/Sell", "source": "Institutional reversal research preset", "description": "Original consolidation → liquidity engineering → HTF location → sweep → CHoCH → discount/premium retest.", "rules": [["Original consolidation and directional exit", "Verify the completed closed-candle condition and the current chart."], ["Two engineered liquidity swings", "Verify the completed closed-candle condition and the current chart."], ["Unspent HTF location", "Verify the completed closed-candle condition and the current chart."], ["Liquidity sweep reclaimed", "Verify the completed closed-candle condition and the current chart."], ["5m CHoCH and fresh discount/premium zone", "Verify the completed closed-candle condition and the current chart."], ["Closed 5m zone retest", "Verify the completed closed-candle condition and the current chart."], ["Gatekeeper and structural price plan", "Verify the completed closed-candle condition and the current chart."]]}, "ifvg": {"name": "5m Sweep + iFVG / Breaker", "source": "Institutional reversal research preset", "description": "Sweep → opposing FVG / Breaker → body-close inversion → selected closed-candle entry.", "rules": [["Liquidity pool identified", "Verify the completed closed-candle condition and the current chart."], ["Liquidity sweep reclaimed", "Verify the completed closed-candle condition and the current chart."], ["Unmitigated opposing zone", "Verify the completed closed-candle condition and the current chart."], ["5m body-close inversion", "Verify the completed closed-candle condition and the current chart."], ["Selected entry mode confirmed", "Verify the completed closed-candle condition and the current chart."], ["Gatekeeper and structural price plan", "Verify the completed closed-candle condition and the current chart."]]}, "wyckoff": {"name": "5m Wyckoff + SMT", "source": "Institutional reversal research preset", "description": "Range → Spring/UTAD → synchronized SMT → SOS/SOW or reclaim and retest. Offline SMT requires manual verification.", "rules": [["Range with two tests of each boundary", "Verify the completed closed-candle condition and the current chart."], ["HTF location and range sweep", "Verify the completed closed-candle condition and the current chart."], ["Spring / UTAD reclaim", "Verify the completed closed-candle condition and the current chart."], ["Closed 5m directional confirmation", "Verify the completed closed-candle condition and the current chart."], ["Selected entry mode confirmed", "Verify the completed closed-candle condition and the current chart."], ["SMT confirmation", "Verify the completed closed-candle condition and the current chart."], ["Gatekeeper and structural price plan", "Verify the completed closed-candle condition and the current chart."]]}});
+const rankedIds=Object.keys(window.jarvisNames||{}).filter(id=>/^strata[0-9]+$/.test(id));
+for(const id of rankedIds){
+ const name=window.jarvisNames[id], quorum=id==='strata721'?'All three votes':'At least two votes';
+ const description=quorum+' must agree on direction at the first qualifying M5 close in each six-hour window.';
+ modelDefs[id]={name,source:'Strata · ranked M5 rules',description,rules:window.rankedRules.map((rule,i)=>[rule,[
+   'Use only completed five-minute candles.',description+' '+name,
+   'Windows start at 03:15, 09:15, 15:15 and 21:15 IST. Do not chase a missed entry.',
+   'Stop one tick beyond the last five bars. Check the broker spread and 4R target.'][i]])};
+ $('model').add(new Option(name,id));
+ $('jStrategy').add(new Option(name,id));
+}
 function journalStrategy(t){
  const value=t.strategyName||t.setup?.model||t.strategyId;
  const key=t.strategyId||value;
@@ -513,9 +523,12 @@ function courseGuide(d,h,a,m,f,l,dir,holding,model,ack){
  base.tone=conflict?'caution':wanted==='Bullish'?'bull':wanted==='Bearish'?'bear':'caution';
  return {...base,ok,needsAck:conflict&&!htWrong,scenario:conflict?'course-conflict':'course-aligned',kind:conflict?'LIMITED TARGET':'COURSE MODEL',message};
 }
-function plannerGuide(d,h,a,m,f,l,dir,holding,model,ack){if(institutionalModel(model)){const g=biasGuide(d,h,a,m,f,l,dir,holding,'five',ack);return {...g,primary:dir,primaryTitle:'5m institutional reversal',primaryNote:'HTF location and liquidity context; no universal 4H directional veto.',holdTitle:'Structural target / management advisory',holdNote:'Review the actual closed reversal and risk; the broker SL/TP remains fixed.',scenario:'institutional-reversal',kind:'CONTEXT',message:'Verify the model checklist, mandatory sweep and body close, plus a valid structural plan.',ok:!!dir&&!!holding&&holding!=='wait',needsAck:false,tone:'caution'};}return isCourse(model)?courseGuide(d,h,a,m,f,l,dir,holding,model,ack):biasGuide(d,h,a,m,f,l,dir,holding,model,ack)}
+function plannerGuide(d,h,a,m,f,l,dir,holding,model,ack){
+ if(rankedIds.includes(model))return {...biasGuide(d,h,a,m,f,l,dir,holding,'five',ack),primary:dir,primaryTitle:'M5 votes',primaryNote:modelDefs[model].description,holdTitle:'4R target',holdNote:'Verify the five-bar stop and current spread.',scenario:'ranked',kind:'M5',message:modelDefs[model].description,ok:!!dir&&!!holding&&holding!=='wait',needsAck:false,tone:'caution'};
+if(institutionalModel(model)){const g=biasGuide(d,h,a,m,f,l,dir,holding,'five',ack);return {...g,primary:dir,primaryTitle:'5m institutional reversal',primaryNote:'HTF location and liquidity context; no universal 4H directional veto.',holdTitle:'Structural target / management advisory',holdNote:'Review the actual closed reversal and risk; the broker SL/TP remains fixed.',scenario:'institutional-reversal',kind:'CONTEXT',message:'Verify the model checklist, mandatory sweep and body close, plus a valid structural plan.',ok:!!dir&&!!holding&&holding!=='wait',needsAck:false,tone:'caution'};}return isCourse(model)?courseGuide(d,h,a,m,f,l,dir,holding,model,ack):biasGuide(d,h,a,m,f,l,dir,holding,model,ack)}
 function gradeFor(model,g){return ['mm','ifvg','wyckoff'].includes(model)?'Unrated':isCourse(model)?(g.scenario==='course-aligned'?'A':'B'):model==='five'&&g.scenario==='trend'?'A+':g.scenario==='trend'?'A':'B'}
 function modelRequirements(model,expected,h,a,m,f,l,holding,phase,execTF){
+ if(rankedIds.includes(model))return {mapped:!!f,ltf:!!expected,phaseOK:true};
  if(model==='liquidity4h')return {mapped:!!h,ltf:true,phaseOK:phase==='zone'};
  if(model==='sniper')return {mapped:!!(h&&a&&m&&l),ltf:!!expected&&l===expected,phaseOK:phase==='zone'};
  if(institutionalModel(model))return {mapped:!!f,ltf:!!expected,phaseOK:true};
@@ -693,12 +706,9 @@ const smtSessionEngine = (() => {
     {id:'syd',name:'Sydney desks open',zone:'Australia/Sydney',minute:480,why:'Asia-Pacific participation begins'},
     {id:'asia',name:'Tokyo desks open',zone:'Asia/Tokyo',minute:540,why:'Asian range formation / JPY flows'},
     {id:'lon',name:'London FX desks open',zone:UK,minute:480,why:'Watch Asian range and displacement'},
-    {id:'am',name:'LBMA Gold AM auction',zone:UK,minute:630,why:'London gold benchmark reference'},
     {id:'ny',name:'NY forex desks open',zone:NY,minute:480,why:'US FX flows and overlap'},
-    {id:'pit',name:'COMEX legacy 08:20',zone:NY,minute:500,why:'Historical floor-session reference'},
     {id:'data',name:'US data check window',zone:NY,minute:510,why:'CPI / NFP only on release dates'},
-    {id:'cash',name:'US equities cash open',zone:NY,minute:570,why:'Cross-asset flows may affect gold'},
-    {id:'pm',name:'LBMA Gold PM auction',zone:UK,minute:900,why:'London gold benchmark reference'}
+    {id:'cash',name:'US equities cash open',zone:NY,minute:570,why:'Check opening volume and spreads'},
   ];
   const formatters=new Map();
   function formatter(zone){if(!formatters.has(zone))formatters.set(zone,new Intl.DateTimeFormat('en-GB',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}));return formatters.get(zone)}
@@ -723,26 +733,20 @@ const smtSessionEngine = (() => {
     cachedDay=indiaDay;cache={start,end,intervals,events};return cache;
   }
   const inside=(i,now)=>i.start<=now&&now<i.end;
-  function gcStatus(now){const p=parts(now,NY),d=new Date(dayStart(p)).getUTCDay(),m=p.hour*60+p.minute;
-    if(d===6||(d===0&&m<1080)||(d===5&&m>=1020))return {state:'weekend',text:'GC scheduled weekend closure'};
-    if(d>=1&&d<=4&&m>=1020&&m<1080)return {state:'pause',text:'GC scheduled daily pause'};
-    return {state:'open',text:'GC scheduled electronic session'};
-  }
   function compute(now=Date.now()){
-    const s=schedule(now),active=definitions.filter(d=>s.intervals[d.id].some(i=>inside(i,now))).map(d=>d.id),overlap=s.intervals.overlap.find(i=>inside(i,now)),gc=gcStatus(now);
+    const s=schedule(now),active=definitions.filter(d=>s.intervals[d.id].some(i=>inside(i,now))).map(d=>d.id),overlap=s.intervals.overlap.find(i=>inside(i,now));
     const next=s.events.find(e=>e.at>now),todayEvents=s.events.filter(e=>e.at>=s.start&&e.at<s.end),todayOverlap=s.intervals.overlap.filter(i=>i.start<s.end&&i.end>s.start);
     const has=k=>active.includes(k);let label,level,note,watch,session;
-    if(gc.state!=='open'){level='paused';label='Scheduled pause';note='GC reference is '+(gc.state==='weekend'?'in its weekend closure.':'in its daily break.');watch='Check your broker; avoid assuming tradability.';session='Other'}
-    else if(overlap){level='high';label='High potential';note='London + NY participation overlaps. Fast gold moves and false breaks are possible.';watch='Mark liquidity; check news, wait for BOS / OB retest.';session='London/NY overlap'}
-    else if(has('ny')){level='elevated';label='Elevated';note='US participation is active; economic news can dominate gold.';watch='Monitor USD releases, displacement and spreads.';session='New York'}
+    if(overlap){level='high';label='High potential';note='London + NY participation overlaps. Fast moves and false breaks are possible.';watch='Mark liquidity; check news, wait for BOS / OB retest.';session='London/NY overlap'}
+    else if(has('ny')){level='elevated';label='Elevated';note='US participation is active; check the release calendar.';watch='Monitor USD releases, displacement and spreads.';session='New York'}
     else if(has('london')){const i=s.intervals.london.find(x=>inside(x,now));level=now-i.start<60*MIN?'high':'elevated';label=level==='high'?'High potential':'Elevated';note='London participation can expand the Asian range.';watch='Mark Asian high/low; distinguish sweep from breakout.';session='London'}
     else if(has('tokyo')||has('sydney')){level='moderate';label='Moderate tendency';note='Asia-Pacific activity; range formation is common, but news can cause strong moves.';watch='Map range boundaries and nearby HTF liquidity.';session='Asia'}
     else {level='quiet';label='Quieter tendency';note='Outside the main desk windows; liquidity may be thinner.';watch='Check spreads; avoid chasing moves.';session='Other'}
-    if(gc.state==='open'){
-      const near=s.events.find(e=>['data','cash','pit','am','pm'].includes(e.id)&&Math.abs(e.at-now)<=10*MIN);
-      if(near){level='high';label='High potential';note=near.id==='data'?'08:30 ET release window nearby. Check whether a release is actually scheduled.':near.id==='pit'?'Near the historical COMEX 08:20 ET reference; not a modern market open.':near.name+' window nearby. Higher activity is possible, not guaranteed.';}
+    {
+      const near=s.events.find(e=>['data','cash'].includes(e.id)&&Math.abs(e.at-now)<=10*MIN);
+      if(near){level='high';label='High potential';note=near.id==='data'?'08:30 ET release window nearby. Check whether a release is actually scheduled.':near.name+' window nearby. Higher activity is possible, not guaranteed.';}
     }
-    return {...s,now,active,overlap,gc,next,todayEvents,todayOverlap,level,label,note,watch,session};
+    return {...s,now,active,overlap,next,todayEvents,todayOverlap,level,label,note,watch,session};
   }
   return {IST,NY,UK,DAY,MIN,definitions,markers,parts,dayStart,epoch,hm,tz,dateLabel,range,inside,compute};
 })();
@@ -771,7 +775,6 @@ const smtSessionEngine = (() => {
     el('radarActive').textContent=s.overlap?'London + New York':s.active.length?s.active.map(id=>({sydney:'Sydney',tokyo:'Tokyo',london:'London',ny:'New York'}[id])).join(' + '):'Between desk sessions';el('radarWatch').textContent=s.watch;el('radarUse').disabled=s.session==='Other';el('radarNext').textContent=s.next?.name||'No scheduled reference';el('radarCountdown').textContent=s.next?countdown(s.next.at-now):'--';el('radarNextAt').textContent=s.next?dayTime(s.next.at,now)+' / '+E.hm(s.next.at,s.next.zone)+' '+E.tz(s.next.at,s.next.zone):'';
     if(timelineDay!==s.start){timelineDay=s.start;buildTimeline(s)}for(const marker of el('radarTimeline').querySelectorAll('.radar-now'))marker.style.left=Math.max(0,Math.min(100,(now-s.start)/(s.end-s.start)*100))+'%';
     el('radarOverlap').textContent=s.todayOverlap.length?'London / NY overlap: '+s.todayOverlap.map(i=>E.range(i.start,i.end)+' IST').join(' / '):'No regular London / NY overlap today.';
-    el('radarGc').textContent=s.gc.text;el('radarGcNote').textContent='Standard GC: Sun 18:00 to Fri 17:00 New York. Mon-Thu 17:00-18:00 break ('+E.range(E.epoch(E.dayStart(E.parts(now,E.NY)),1020,E.NY),E.epoch(E.dayStart(E.parts(now,E.NY)),1080,E.NY))+' IST at current offset). Broker hours may differ.';
     drawClocks(s);drawEvents(s);
   }
   el('radarUse').addEventListener('click',()=>{const s=E.compute(Date.now());if(s.session==='Other')return;const select=el('gSession');select.value=s.session;select.dispatchEvent(new Event('change',{bubbles:true}));tab('gate');notice('Session selected: '+s.session+'. Verify timing and news manually.')});
@@ -843,6 +846,7 @@ window.AuroraAttention=(()=>{
     ifvg:[["Liquidity pool identified", "Liquidity pool identified"], ["Liquidity sweep reclaimed", "Liquidity sweep reclaimed"], ["Unmitigated opposing zone", "Unmitigated opposing zone"], ["5m body-close inversion", "5m body-close inversion"], ["Selected entry mode confirmed", "Selected entry mode confirmed"], ["Gatekeeper and structural price plan", "Gatekeeper and structural price plan"]],
     wyckoff:[["Range with two tests of each boundary", "Range with two tests of each boundary"], ["HTF location and range sweep", "HTF location and range sweep"], ["Spring / UTAD reclaim", "Spring / UTAD reclaim"], ["Closed 5m directional confirmation", "Closed 5m directional confirmation"], ["Selected entry mode confirmed", "Selected entry mode confirmed"], ["SMT confirmation", "SMT confirmation"], ["Gatekeeper and structural price plan", "Gatekeeper and structural price plan"]]
   };
+  for(const id of rankedIds)definitions[id]=modelDefs[id].rules;
   const ranks={READY:5,REVIEW:4,FORMING:3,CONTEXT:2,WATCH:1};
   function progress(c){
     if(c?.playbook)return {total:5,completed:c.checks.length,percent:c.percent,remaining:c.missing,known:true};
@@ -947,7 +951,7 @@ window.AuroraAttention=(()=>{
    if(!box.children.length)box.append(node('p',data?'No matching symbols. Add the instrument to MT5 Market Watch and sync.':'Connect the Python bridge to load your Market Watch.','muted'));
    $L('scanCustomCount').textContent=draftCustom.size+' selected';
  }
- function updateScopeVisibility(){const mode=$L('scanMode').value;$L('scanCustomArea').hidden=mode!=='custom';$L('scanFocusLabel').hidden=mode!=='focus';$L('scanModeHelp').textContent=mode==='focus'?'Focus scans one chosen instrument. Use the chart selector in Auto or Custom mode when you only want to inspect a chart without reducing the scan.':mode==='custom'?'Scan only the instruments you select below. Exact broker symbols, including suffixes, are preserved.':'Auto follows instruments visible in MT5 Market Watch. Add or remove instruments there, then sync or wait for the next automatic synchronization.';}
+ function updateScopeVisibility(){const mode=$L('scanMode').value;$L('scanCustomArea').hidden=mode!=='custom';$L('scanFocusLabel').hidden=mode!=='focus';$L('scanModeHelp').textContent=mode==='all'?'Subscribes to every broker symbol. History loads in batches. Large catalogs can slow the terminal. Review DEMO switches before arming.':mode==='focus'?'Focus scans one chosen instrument. Use the chart selector in Auto or Custom mode when you only want to inspect a chart without reducing the scan.':mode==='custom'?'Scan only the instruments you select below. Exact broker symbols, including suffixes, are preserved.':'Auto follows instruments visible in MT5 Market Watch. Add or remove instruments there, then sync or wait for the next automatic synchronization.';}
  function syncScope(){
    const scanner=data?.scanner||{};
    if(awaitingScope&&scopeSignature(scanner)===scopeSignature(awaitingScope)){awaitingScope=null;scopeDirty=false;$L('scanSaveStatus').textContent='Scope applied. Scanning uses your saved selection.';}
@@ -1044,6 +1048,7 @@ window.AuroraAttention=(()=>{
    finally{earlyBusy=false;renderAttention();if(pending)followUp=true;else await poll();}
  }
  function modelAlignment(c,p){
+   if(rankedIds.includes(c.model))return {contextTF:'M5 window',executionTF:'5m',aligned:c.stage==='READY',h:c.d,m:c.d};
    if(c.model==='liquidity4h')return {contextTF:'4H',executionTF:'15m',aligned:c.stage==='READY',h:c.d,m:c.d};
    if(c.playbook)return {contextTF:'Playbook',executionTF:c.tf+'m',aligned:false,h:0,m:0};
    if(c.institutional===true){const ready=c.stage==='READY';return {contextTF:c.context_zone?.tf||'HTF POI / liquidity',executionTF:'5m',aligned:ready,h:ready?c.d:0,m:ready?c.d:0};}
@@ -1899,7 +1904,7 @@ window.AuroraAttention=(()=>{
 </script>
 <dialog id="strategyGuide" class="sg-dialog" aria-labelledby="sgTitle" aria-describedby="sgSubtitle">
   <div class="sg-head">
-    <div class="sg-headline"><div><div class="sg-eyebrow">JARVIS / VISUAL STRATEGY ATLAS · 11 MODELS</div><h2 id="sgTitle">Understand the setup.</h2><p id="sgSubtitle">Follow the sequence, locate the zone, and know what still needs to happen.</p></div><button id="sgClose" class="sg-close" type="button" aria-label="Close strategy guide">×</button></div>
+    <div class="sg-headline"><div><div class="sg-eyebrow">JARVIS / VISUAL STRATEGY ATLAS</div><h2 id="sgTitle">Understand the setup.</h2><p id="sgSubtitle">Follow the sequence, locate the zone, and know what still needs to happen.</p></div><button id="sgClose" class="sg-close" type="button" aria-label="Close strategy guide">×</button></div>
     <div class="sg-toolbar"><label>Strategy<select id="sgModel"><option value="flip">Course: Flip + Sweep (5m)</option><option value="course4h">Course: 4H / 15m</option><option value="mm">5m Market Maker Buy/Sell</option><option value="ifvg">5m Sweep + iFVG / Breaker</option><option value="wyckoff">5m Wyckoff + SMT</option><option value="liquidity4h">Jarvis 4H Liquidity Sweep</option><option value="sniper">Sniper entry</option><option value="mtf_liquidity_sd">MTF Liquidity + Supply/Demand</option><option value="jarvis4">London ORB</option></select></label><label>Market<select id="sgSymbol"><option value="">Select a market</option></select></label><div class="sg-tabs" role="tablist" aria-label="Guide view"><button type="button" id="sgExampleTab" role="tab" aria-controls="sgExamplePanel" aria-selected="true">Illustrated example</button><button type="button" id="sgMarketTab" role="tab" aria-controls="sgMarketPanel" aria-selected="false" tabindex="-1">This market</button></div></div>
   </div>
   <div class="sg-main">
@@ -2187,6 +2192,15 @@ window.AuroraAttention=(()=>{
       lines:[[52,'Shift level'],[40,'Sweep pool'],[79,'15m target']],marks:[2,5,7,8,11,15,16,19],wick:{15:[31,48]},stop:29,fail:[47,39,26]
     }
   };
+  for(const id of rankedIds){
+    const def=modelDefs[id];
+    document.getElementById('sgModel').add(new Option(def.name,id));
+    lessons[id]={title:def.name,contextTF:'5m',executionTF:'5m',subtitle:def.description,
+      steps:def.rules,limits:'Schematic only. Signal votes are evaluated on the selected market.',
+      invalid:'A missed first close expires. Verify stop distance before any order.',
+      prices:[43,47,44,49,46,50,52,56,54,59,61,68,75,82],marks:[4,6,7,8],
+      lines:[[43,'Stop reference'],[54,'Entry'],[82,'Target']],wick:{},stop:43,fail:[49,44,39]};
+  }
   for(const [key,l] of Object.entries(lessons)){
     const steps=l.steps.map(([title,long,short])=>({title,long,short:short||long,evidence:[title]}));
     definitions[key]={...l,steps,trigger:steps.at(-1),invalidation:{long:l.invalid,short:l.invalid}};
@@ -2401,7 +2415,7 @@ window.AuroraAttention=(()=>{
     course4h:[['4H direction and origin zone mapped','4H BOS and origin zone'],['4H zone touched by 15m price','Price returned to the 4H zone'],['15m market shift after HTF touch','Later aligned 15m CHoCH'],['15m sweep after market shift','Sweep after the 15m shift'],['Return to shift-origin zone','Later return to the shift-origin zone']],
     flip:[['15m direction and origin POI mapped','15m direction and origin POI'],['First sweep at 15m POI','First 5m sweep at the POI'],['Intervening reaction pivot (flip proxy)','Confirmed reaction between sweeps'],['Second sweep of first extreme','Second sweep beyond the first extreme'],['Aligned 5m market shift after second sweep','Aligned 5m CHoCH after second sweep'],['Return to shift-origin proxy zone','Later retest of the proxy zone']],
   };
-  for(const m of ['mm','ifvg','wyckoff','sniper','jarvis4','liquidity4h','mtf_liquidity_sd'])evidence[m]=defs[m].steps.map(step=>[step.evidence[0],step.title]);
+  for(const m of [...rankedIds,'mm','ifvg','wyckoff','sniper','jarvis4','liquidity4h','mtf_liquidity_sd'])evidence[m]=defs[m].steps.map(step=>[step.evidence[0],step.title]);
   const isInstitutionalGuide=m=>['mm','ifvg','wyckoff'].includes(m);
   const stageCopy={CONTEXT:'Location / gate conditions still need review',WAIT:'No qualifying sequence yet',WATCH:'A zone is being watched',FORMING:'Sequence incomplete — wait',READY:'Mechanical sequence detected',REVIEW:'Manual review required',EXPIRED:'This candidate is no longer fresh',INVALIDATED:'This idea has been invalidated'};
   let state={model:'course4h',direction:1,step:0,view:'example',outcome:'setup',snapshot:null,marketTF:'15m',barCount:80};

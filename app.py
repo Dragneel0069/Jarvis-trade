@@ -28,6 +28,7 @@ import aurora
 import demo_signals
 import strategy_lab
 import chart_feeds
+import ranked
 import gold_feed
 import gold_lab
 import mimetypes
@@ -41,9 +42,46 @@ def current_day():
     return datetime.now(IST).date().isoformat()
 
 
+PLAN_RULES = {
+    **RULES,
+    "sniper": SNIPER_RULES,
+    "liquidity4h": demo_signals.liquidity4h.RULES,
+    "mtf_liquidity_sd": demo_signals.mtf_zone_retest.RULES,
+    "course4h": ["4H direction and origin zone", "Return to the 4H zone",
+                 "Aligned 15m shift", "15m sweep after shift", "Return to the shift-origin zone"],
+    "flip": ["15m direction and origin POI", "First 5m sweep at the POI",
+             "Reaction between sweeps", "Second sweep beyond the first extreme",
+             "Aligned 5m market shift", "Retest of the shift-origin zone"],
+    **{k: [ranked.CHECKS[0], "All three votes agree" if k=="strata721" else "Two or more votes agree",
+           "First qualifying close in the six-hour window",
+           "Stop beyond the last five bars and target at 4R"] for k in ranked.LABELS},
+}
+
+
 class ScopedScanner(aurora.Scanner):
     demo_account = None
     real_account = None
+
+    def _active(self):
+        if self.settings["watchlist_mode"] == "market_watch":
+            return list(self.visible)
+        return super()._active()
+
+    def _result(self, name, now, connected=True):
+        row = super()._result(name, now, connected)
+        if row.get("summary"):
+            item = self.runtime[name]
+            cache = item["caches"]["5m"]
+            try:
+                cards = (ranked.scan(item, cache.bars, row["quote"], cache.revision)
+                         if row["live"] and not cache.error else ranked.wait("Waiting for live M5 data"))
+            except Exception:
+                logging.exception("Ranked scan unavailable for %s", name)
+                cards = ranked.wait("M5 analysis unavailable")
+            # Keep cached Aurora models untouched between polls.
+            for field in ("summary", "analysis"):
+                row[field] = dict(row[field], models=row[field]["models"] + cards)
+        return row
 
     def _quote(self, item, now):
         super()._quote(item, now)
@@ -73,7 +111,7 @@ class ScopedScanner(aurora.Scanner):
 class Runtime:
     def __init__(self, cfg):
         self.chart_snapshot = {}
-        self.gold = gold_lab.Desk(cfg.root / "data")
+        self.paper = {}
         self.cfg = copy.copy(cfg)
         self.real_opt_in = cfg.mode == "REAL" and not cfg.reason()
         self.real_session = False
@@ -207,7 +245,7 @@ class Runtime:
             self.st = {}
             self.connected = False
             self.chart_snapshot = {}
-            self.gold.error = "MT5 disconnected"
+            self.paper = {}
             self.algo = False
             self.command = None
             if self.session:
@@ -520,7 +558,10 @@ class Runtime:
             algo=self.algo,
             playbook=list(s.series) if s else [],
             watch=s.watch.settings if s else None,
+            build="J19.3",
             strategies=LABELS,
+            planRules=PLAN_RULES,
+            scope=self.st.get("scanner",{}),
             approved=sorted(AVAILABLE) if s and s.who == cfg.demo else [],
             autoDemo=cfg.auto_demo and not cfg.paused.exists(),
             storageRetry=True,
@@ -561,6 +602,32 @@ class Runtime:
             age=round(time.monotonic() - self.pulse),
             shadow=bool(s and s.shadow),
         )
+
+    def update_paper(self, scan):
+        state=scan.last_state
+        account=state["connection"]
+        if self.session.who != (account["login"], account["server"],
+                                {"demo":0,"real":2}.get(account["account_type"])):
+            self.paper={}
+            return
+        now=time.time()
+        shift=gold_feed.clock_shift(state)
+        stopped=self.cfg.stop.exists()
+        desks={}
+        for name in state["symbols"]:
+            desk=self.paper.get(name) or gold_lab.Desk(self.cfg.root / "data")
+            desks[name]=desk
+            try:
+                if shift is None:
+                    raise ValueError("Waiting for broker clock")
+                snap=gold_feed.snapshot(scan,now,name,shift)
+                desk.update(self.session.db.key+"/"+name,snap,stopped)
+            except ValueError as exc:
+                desk.error=str(exc)
+            except Exception:
+                desk.error="Paper lab unavailable"
+                logging.exception("Paper lab update failed for %s",name)
+        self.paper=desks
 
     def worker(self, server, mt=None):
         if mt is None:
@@ -606,22 +673,11 @@ class Runtime:
                 self.step(mt, state, retry_snapshot)
                 if self.session and self.connected:
                     try:
-                        self.chart_snapshot = {}
                         self.chart_snapshot = chart_feeds.capture(scan, self.session.who)
                     except Exception:
+                        self.chart_snapshot = {}
                         logging.exception("MT5 charts unavailable")
-                    try:
-                        account = scan.last_state["connection"]
-                        if self.session.who != (account["login"], account["server"],
-                                                {"demo": 0, "real": 2}.get(account["account_type"])):
-                            raise ValueError("MT5 account changed")
-                        snap = gold_feed.snapshot(scan, time.time())
-                        self.gold.update(self.session.db.key, snap, self.cfg.stop.exists())
-                    except ValueError as exc:
-                        self.gold.error = str(exc)
-                    except Exception:
-                        self.gold.error = "Gold paper lab unavailable"
-                        logging.exception("Gold paper lab update failed")
+                    self.update_paper(scan)
             except Exception as e:
                 frames = traceback.extract_tb(e.__traceback__)[-5:]
                 location = " -> ".join(
@@ -762,7 +818,9 @@ class Handler(aurora.Handler):
                     account=session.db.key
                     rows=session.db.trades() if path=="/api/lab/report" else []
                 if path == "/api/lab/gold":
-                    return self._reply(self.rt.gold.view(account, time.time()))
+                    symbol=q.get("symbol","")
+                    desk=self.rt.paper.get(symbol) or gold_lab.Desk(self.rt.cfg.root/"data")
+                    return self._reply(desk.view(account+"/"+symbol,time.time()))
                 if path=="/api/lab/report":
                     return self._reply(strategy_lab.research_report(rows,q.get("model",""),q.get("symbol","")))
                 if path=="/api/lab/run":
@@ -779,6 +837,9 @@ class Handler(aurora.Handler):
             return self._reply(
                 dict(
                     app="Trading_jarvis",
+                    build="J19.3",
+                    strategies=len(LABELS),
+                    strata=len(ranked.LABELS),
                     connected=self.rt.connected,
                     heartbeat=round(time.monotonic() - self.rt.pulse),
                 )
@@ -829,7 +890,7 @@ class Handler(aurora.Handler):
                         + [
                             a
                             for a in s.watch.recent
-                            if a["model"].startswith("Playbook")
+                            if a["model"].startswith("Playbook") or a["model"] in ranked.LABELS.values()
                         ],
                         key=lambda a: a["time"],
                     )[-300:]
@@ -862,7 +923,7 @@ class Handler(aurora.Handler):
                 src = src.replace(
                     '<body data-workspace="gate">',
                     '<body data-workspace="gate">' + link +
-                    '<script>window.jarvisNames=' + json.dumps(DISPLAY) + ';</script>',
+                    '<script>window.jarvisNames=' + json.dumps(DISPLAY) + ';window.rankedRules=' + json.dumps(ranked.CHECKS) + ';</script>',
                 )
                 hook = """<script>
                 if(['journal','analytics','plan','gate','market'].includes(location.hash.slice(1)))tab(location.hash.slice(1));
@@ -1034,6 +1095,20 @@ class Handler(aurora.Handler):
                             stderr=None,
                         )
                     return self._reply({"ok": True})
+                if cmd == "scan_scope":
+                    if not local or s.g.armed_until > time.monotonic() or self.rt.command or self.rt.pending_mode:
+                        raise ValueError("Disarm locally before changing scan scope")
+                    mode = obj.get("mode")
+                    if mode != "market_watch":
+                        raise ValueError("Unknown scan scope")
+                    with self.server.control_lock:
+                        settings = aurora.validate_patch({"watchlist_mode":mode}, self.server.settings)
+                        aurora.atomic_config(self.server.config_path,settings)
+                        self.server.settings=settings
+                        self.server.revision+=1
+                        self.server.sync_revision+=1
+                    s.db.event("settings","Scan scope changed to "+mode)
+                    return self._reply({"ok":True})
                 if cmd == "strategy_auto":
                     if not local or s.who != s.cfg.demo or s.who[2] != 0 or self.rt.pending_mode:
                         raise ValueError("Use the local dashboard with the configured DEMO account")
@@ -1198,6 +1273,14 @@ def main():
     with instance(), exclusive(ROOT / "data" / "jarvis.lock"):
         rt = Runtime(cfg)
         http = create(cfg, rt)
+        import os
+        marker = os.environ.get("JARVIS_REPAIR_ID","")
+        if len(marker)==32 and all(c in "0123456789abcdef" for c in marker):
+            receipt = ROOT / "data" / ("repair-" + marker + ".json")
+            tmp = receipt.with_suffix(".tmp")
+            tmp.write_text(json.dumps({"build":"J19.3", "strategies":list(LABELS),
+                                       "port":http.server_port, "stopped":cfg.stop.exists()}))
+            tmp.replace(receipt)
         worker = threading.Thread(target=rt.worker, args=(http,), daemon=True)
         worker.start()
 

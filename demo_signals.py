@@ -11,7 +11,8 @@ import aurora_strategy_execution as strategy
 
 import liquidity4h
 import mtf_zone_retest
-COURSE = {mtf_zone_retest.MODEL, "liquidity4h", "sniper", "course15", "course4h", "flip"}
+import ranked
+COURSE = {*ranked.LABELS, mtf_zone_retest.MODEL, "liquidity4h", "sniper", "course15", "course4h", "flip"}
 FRAMES = {4: (15,)}
 
 
@@ -47,6 +48,8 @@ def current_cards(s, sym, row):
 
 def complete(m):
     k = m["model"]
+    if k in ranked.LABELS and (m.get("stage")!="READY" or m.get("tf")!=5 or m.get("checks")!=ranked.CHECKS):
+        return False
     if k in RETIRED:
         return False
     if k == "liquidity4h" and (m.get("stage") != "READY" or tuple(m.get("checks", ())) != liquidity4h.RULES):

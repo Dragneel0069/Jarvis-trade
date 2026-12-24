@@ -104,7 +104,7 @@ export class StrataFeed {
     const offset = 0;
     let bars = data.candles.map(c=>bar(c.t,c.o,c.h,c.l,c.c,c.v,offset));
     if (intervalId(this.tf) !== data.interval) bars=aggregateUtc(bars,this.tf);
-    this.status = data.is_live ? 'polling' : 'Last session';
+    this.status = data.is_live ? 'polling' : 'STALE';
     return { bars, meta: {
       symbol: data.label, name: data.label, precision:data.decimals, currency:data.currency,
       exchange: data.source, tzOffset:offset, type: crypto ? 'crypto' : 'stock',
@@ -175,30 +175,48 @@ function options(source) {
 export async function setupStrata(getView) {
   picker().onchange=()=>getView()?.setSymbol(picker().value);
   let request=0;
-  provider().onchange=async()=>{
+  const refresh=document.getElementById('refreshMarkets');
+  async function load(switching=false) {
     const source=provider().value, id=++request;
     const active=getView();
     const oldMarket=active?.state.symbol.split(':')[1];
     if(oldMarket && !oldMarket.includes('@'))localStorage['jarvisMarket_'+oldMarket.split('_')[0]]=oldMarket;
-    picker().disabled=true;
+    const original=active?.state.symbol;
+    refresh.disabled=picker().disabled=true;
     localStorage.jarvisChartSource=source;
     try {
       const rows=await instruments(true);
-      if(id!==request)return;
+      if(id!==request || active!==getView() || original!==active?.state.symbol)return;
       markets=rows;
       const items=options(source);
+      if(!switching && original && !original.endsWith('_UNAVAILABLE')){
+        syncStrata(active);
+        if(!original.includes('@') && items.some(i=>'STRATA:'+i.symbol===original))active.load();
+        return;
+      }
       const remembered=localStorage['jarvisMarket_'+source];
       const target=items.find(i=>i.symbol===remembered)?.symbol || items[0]?.symbol || source+'_UNAVAILABLE';
       const view=getView();
       if(view.state.symbol==='STRATA:'+target)view.load();
       else view.setSymbol('STRATA:'+target);
     } catch {
+      if(id!==request || !getView())return;
       syncStrata(getView());
       document.getElementById('strata-context').textContent='Markets unavailable';
-    }finally{if(id===request)picker().disabled=false;}
-  };
+    }finally{if(id===request)refresh.disabled=picker().disabled=false;}
+  }
+  provider().onchange=()=>load(true);
+  refresh.onclick=()=>load();
+  setInterval(()=>{
+    const view=getView();
+    if(view && !view.state.symbol.includes('@') && !refresh.disabled &&
+       (!picker().value || !view.feed))load();
+  },15000);
+  if(getView()?.state.symbol.endsWith('_UNAVAILABLE'))return load();
   try {
-    markets=await instruments();
+    const rows=await instruments();
+    if(request)return;
+    markets=rows;
     if(getView())syncStrata(getView());
   }catch{picker().replaceChildren(new Option('Markets unavailable',''));}
 }
@@ -211,7 +229,8 @@ export function syncStrata(view) {
   const items=options(source);
   if(run)picker().add(new Option(view.ticker.split('@')[0]+' · Replay',full));
   else if(!items.length)picker().add(new Option('Disconnected',''));
-  picker().value=run||items.length?full:'';
+  else if(!items.some(i=>'STRATA:'+i.symbol===full))picker().add(new Option('Choose instrument',''));
+  picker().value=run||items.some(i=>'STRATA:'+i.symbol===full)?full:'';
   document.getElementById('strata-context').textContent=run?'Elefin replay · simulated fills':
     !view.feed?'':(view.meta.exchange+' · UTC · 15s refresh');
 }

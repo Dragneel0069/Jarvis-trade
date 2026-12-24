@@ -1,4 +1,4 @@
-"""XAUUSD paper lab. Inputs use UTC seconds and bar opening times."""
+"""Multi-asset paper lab. Inputs use UTC seconds and bar opening times."""
 
 import itertools
 import json
@@ -26,10 +26,11 @@ def date(t):
     return datetime.fromtimestamp(t, IST).date().isoformat()
 
 
-def validate(rows):
+def validate(rows, opening=None):
     if not 1 <= len(rows) <= 73:
-        raise ValueError("Expected a single gold session")
-    opening = start(rows[0]["time"])
+        raise ValueError("Expected a single M5 session")
+    if opening is None:
+        opening = start(rows[0]["time"])
     for i, r in enumerate(rows):
         if r["time"] != opening + i * STEP:
             raise ValueError("Missing, duplicate or misaligned M5 candle")
@@ -136,15 +137,18 @@ def features(bars, key, side, spread):
 
 def tick(book, snap, model, stopped=False, first=None):
     rows = snap["bars"]
-    validate(rows)
+    opening = rows[0]["time"] if rows else None
+    validate(rows, opening)
     t = snap["time"]
+    window = opening - (opening - 13500) % 21600
     day = date(t)
     n = len(rows)
     bid, ask = snap["bid"], snap["ask"]
     if (
         not 0 < bid <= ask < math.inf
-        or start(t) != rows[0]["time"]
-        or n != min(72, (t - start(t)) // STEP)
+        or opening % STEP
+        or n != (t - opening) // STEP
+        or t >= window + 21600 + STEP
     ):
         raise ValueError("Invalid quote or stale bars")
     if day <= model["until"]:
@@ -163,16 +167,21 @@ def tick(book, snap, model, stopped=False, first=None):
         price = (bid if side > 0 else ask) - side * SLIP
         net = round(side * (price - position["entry"]), 4)
         book["mark"] = net
-        if n == 72 or day != position["day"] or stopped or net <= -25:
+        if (
+            t >= window + 21600
+            or position.get("window") != window
+            or stopped
+            or net <= -25
+        ):
             trades.append(dict(**position, exit=price, closed=t, net=net))
-            book.update(position=None, mark=None, decision="Paper exit", done=day)
+            book.update(position=None, mark=None, decision="Paper exit", done=window)
         return
-    if book.get("done") == day:
+    if book.get("done") == window:
         return
     if book.get("bar") == rows[-1]["time"]:
         return
     book.update(bar=rows[-1]["time"], scores=[], selected=[])
-    if n == 72 or t - start(t) - n * STEP > 45:
+    if t >= window + 21600 or t - opening - n * STEP > 45:
         book["decision"] = "Outside entry window"
         return
     if first is None:
@@ -195,6 +204,7 @@ def tick(book, snap, model, stopped=False, first=None):
         decision="Paper position open",
         position={
             "day": day,
+            "window": window,
             "opened": t,
             "symbol": snap["symbol"],
             "side": side,
@@ -235,7 +245,7 @@ class Desk:
         self.key = None
         self.report = {}
         self.model = None
-        self.error = "Waiting for verified XAU/USD"
+        self.error = "Waiting for verified MT5 data"
 
     def load(self, key):
         import hashlib
@@ -244,7 +254,7 @@ class Desk:
 
         self.key = None
         self.report = {}
-        self.error = "Waiting for verified XAU/USD"
+        self.error = "Waiting for verified MT5 data"
         path = self.root / "gold_model.json"
         self.approved = path.exists()
         if not self.approved:

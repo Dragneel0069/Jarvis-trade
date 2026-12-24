@@ -144,8 +144,9 @@ def test_integrated(site):
         page.click("[data-id=gate]")
         expect(panel.locator("#gate")).to_be_visible()
         page.click("#additionalPlan summary")
-        expect(page.locator("#planName option")).to_have_count(2)
-        page.select_option("#planName", "6")
+        expect(page.locator("#planName option")).to_have_count(19)
+        page.select_option("#planName", "strata1953")
+        expect(page.locator("#planChecks label")).to_have_count(4)
         page.fill("#planNotes", "Synthetic plan")
         page.click("#planSave")
         expect(page.locator("#heading")).to_have_text("Plan saved")
@@ -158,7 +159,8 @@ def test_integrated(site):
         assert page.url == url + "/"
         page.click("[data-id=live]")
         page.click("#models summary")
-        expect(page.locator("#strategies strong[data-n]")).to_have_count(2)
+        expect(page.locator("#strategies strong[data-n]")).to_have_count(1)
+        expect(page.locator("#strategies strong[data-n]")).to_contain_text("London ORB")
         expect(page.locator("#coverage")).to_contain_text("900 closed")
         page.click("#stress")
         expect(page.locator("#stressResults")).to_contain_text("Net after costs")
@@ -174,9 +176,20 @@ def test_signal_controls(site):
         page.goto(url)
         page.wait_for_selector("#rows tr")
         page.click("#goSignals")
-        expect(page.locator("#strategySwitches tr")).to_have_count(9)
+        expect(page.locator("#jarvisBuild")).to_contain_text("J19.3 · 19 strategies · 10 Strata")
+        expect(page.locator("#strategySwitches tr")).to_have_count(19)
+        for selector,mode in [("#visibleSymbols","market_watch")]:
+            with page.expect_response("**/api/control") as result:
+                page.click(selector)
+            assert result.value.ok, result.value.text()
+            assert json.loads((rt.cfg.root/"data/scanner.json").read_text())["watchlist_mode"]==mode
+        switch=page.locator('.modelAuto[data-model="strata1953"]')
+        for state in ("true","false"):
+            switch.click()
+            expect(switch).to_have_attribute("aria-checked",state)
+            assert rt.session.watch.automatic("strata1953")== (state=="true")
         expect(page.locator('#strategySwitches [data-id="mtf_liquidity_sd"]').first).to_be_attached()
-        expect(page.locator('#strategySwitches button.modelAuto[role="switch"]')).to_have_count(9)
+        expect(page.locator('#strategySwitches button.modelAuto[role="switch"]')).to_have_count(19)
         with page.expect_response("**/api/control"):
             page.locator(
                 '#strategySwitches [data-id="jarvis4"][data-flag="telegram"]'
@@ -453,10 +466,12 @@ def test_guide_library(site):
         pair = f.locator("#livePair")
         pair.locator("option").nth(2).wait_for(state="attached")
         name = pair.select_option(index=1)[0]
-        expect(f.locator("#sgModel option")).to_have_count(9)
+        expect(f.locator("#sgModel option")).to_have_count(19)
         expect(f.locator('#sgModel option[value="mtf_liquidity_sd"]')).to_have_text("MTF Liquidity + Supply/Demand")
         f.locator("[data-open-guide=jarvis4]").first.click()
         for key in [
+            "strata1953",
+            "strata721",
             "liquidity4h",
             "jarvis4",
             "mtf_liquidity_sd",
@@ -536,6 +551,11 @@ def test_strategy_lab_and_wickline(site, monkeypatch):
         expect(page.locator("#goldRecipes tbody tr")).to_have_count(10)
         expect(page.locator("#goldSignals tbody tr")).to_have_count(10)
         expect(page.locator("#goldValidation")).to_contain_text("-74.259")
+        page.route("**/api/lab/gold?*",lambda route: route.fulfill(status=404,json={}))
+        page.click("#labRefresh")
+        expect(page.locator("#goldStatus")).to_contain_text("HTTP 404")
+        expect(page.locator("#goldRecipes tbody tr")).to_have_count(10)
+        page.unroute("**/api/lab/gold?*")
         page.click("[data-lab=experiment]")
         expect(page.locator("#labRun")).to_be_visible()
         page.click("[data-lab=charts]")
@@ -555,5 +575,14 @@ def test_strategy_lab_and_wickline(site, monkeypatch):
         page.select_option("#chart-source","ELEFIN")
         expect(page.locator("#strata-market")).to_contain_text("Disconnected")
         expect(page.locator("#strata-context")).not_to_contain_text("Kraken")
+        suffix=dict(meta,symbol="ELEFIN_EURUSD.a",label="EURUSD.a")
+        rt.chart_snapshot={"ELEFIN_EURUSD.a":(suffix,{"5m":bars},0,now)}
+        page.click("#refreshMarkets")
+        expect(page.locator("#strata-market")).to_have_value("STRATA:ELEFIN_EURUSD.a")
+        expect(page.locator("#strata-context")).to_contain_text("Elefin MT5")
+        direct=browser.new_page()
+        direct.goto(url+"/wickline/")
+        expect(direct.locator("#strata-market")).to_have_value("STRATA:ELEFIN_EURUSD.a")
+        expect(direct.locator("#strata-context")).to_contain_text("Elefin MT5")
         browser.close()
 

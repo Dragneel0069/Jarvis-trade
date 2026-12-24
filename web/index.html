@@ -22,7 +22,7 @@
         ><svg width="36" height="36" viewBox="0 0 40 40">
           <path d="M4 6H35L30 13H4Z M26 16H34L21 35H11Z" fill="#7de3c0" />
           <path d="M5 16H22L16 23H5Z" fill="#92aeff" /></svg
-        ><span class="classicBrand">Trading_jarvis</span><span class="orbitBrand">JARVIS<small>TRADING TERMINAL</small></span></a
+        ><span class="classicBrand">Trading_jarvis</span><span class="orbitBrand">JARVIS<small>TERMINAL · M5 / 19</small></span></a
       ><b id="mode">DRY_RUN</b><span id="identity">Checking MT5…</span
       ><label class="theme-control">Theme <select id="deskTheme" aria-label="Dashboard theme"><option value="orbit">Orbit</option><option value="aurora">Dark</option><option value="light">Light</option><option value="ocean">Ocean</option><option value="ember">Ember</option></select></label><button id="stop">■ Emergency stop</button>
     </header>
@@ -44,7 +44,7 @@
           ><span id="real"></span>
         </article>
         <article>
-          <small>Live symbols</small><strong id="live">—</strong
+          <small>Live / scanned symbols</small><strong id="live">—</strong
           ><span id="age"></span>
         </article>
         <article>
@@ -211,7 +211,7 @@
           <button data-tool="lessons">Strategies</button>
         </div>
         <details id="additionalPlan" hidden>
-          <summary>Plan London ORB</summary>
+          <summary>Strategy checklists</summary>
           <article>
             <div class="row">
               <select id="planName" aria-label="Strategy checklist"></select
@@ -250,17 +250,17 @@
       <section id="lab" hidden>
         <div class="row"><div><h1>Strategy Lab</h1><p>Research workspace · account journal and archived Elefin ticks</p></div><button id="labRefresh">Refresh results</button></div>
         <div class="lab-tabs" id="labTabs">
-          <button data-lab="overview" class="selected">Portfolio analytics</button><button data-lab="gold">Gold paper lab</button><button data-lab="experiment">Alpha &amp; optimizer</button><button data-lab="flow">Order flow</button><button data-lab="charts">Wickline charts</button>
+          <button data-lab="overview" class="selected">Portfolio analytics</button><button data-lab="gold">Multi-asset paper lab</button><button data-lab="experiment">Alpha &amp; optimizer</button><button data-lab="flow">Order flow</button><button data-lab="charts">Wickline charts</button>
         </div>
         <article id="labGold" class="lab-pane" hidden>
-          <h2>XAU/USD · Five-minute paper lab</h2>
+          <h2>Five-minute paper lab</h2><label>MT5 instrument <select id="paperSymbol"></select></label>
           <p id="goldStatus" role="status">Waiting for MT5</p>
           <div id="goldMetrics" class="lab-metrics"></div>
           <p id="goldDecision"></p>
           <h2>Strata signals</h2>
           <p>Ranked by historical training profit. Each recipe gets one signal per session. A dash means no signal at the latest decision.</p>
           <div id="goldRecipes" class="scroll"></div>
-          <h2>Model validation · historical replay</h2>
+          <h2>Model validation · historical XAU/USD training study</h2>
           <p id="goldVersion"></p>
           <div id="goldValidation" class="scroll"></div>
           <h2>Individual signals · historical replay</h2>
@@ -268,7 +268,7 @@
           <div id="goldSignals" class="scroll"></div>
           <h2>Recent paper exits</h2>
           <div id="goldExits" class="scroll"></div>
-          <p>One simulated ounce. Prices include the spread and $0.10 slippage per side. Stress uses $0.50 per side on the same fills. No broker orders.</p>
+          <p>One simulated unit per instrument. Values use quote units. Historical results refer only to the original study. No broker orders.</p>
         </article>
         <article id="labOverview" class="lab-pane">
           <div class="lab-filters"><label>Strategy<select id="labModel"><option value="">All strategies</option></select></label><label>Symbol<select id="labSymbol"><option value="">All symbols</option></select></label><button id="labExport">Export trades CSV</button></div>
@@ -338,7 +338,10 @@
           </p>
         </article>
         <article id="signalPanel" class="scroll">
-          <h2>Strategy control center</h2>
+          <h2>Strategy control center</h2><p id="jarvisBuild" role="status">Checking server version…</p>
+          <p id="scanCoverage"></p>
+          <div class="mode-actions"><button id="visibleSymbols">Market Watch only</button></div>
+          <p>Show or hide symbols in MT5 Market Watch. Jarvis follows the visible list on the next sync.</p>
           <p id="autoSummary"></p>
           <p>Switch DEMO auto entry OFF to keep seeing setups and place trades manually. Changes save immediately for this account. Existing trades stay open.</p>
           <p>

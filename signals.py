@@ -13,10 +13,12 @@ from strategy_names import LIVE_IDS, LABELS, HISTORICAL, strategy_name
 
 RETIRED = frozenset(HISTORICAL)
 AVAILABLE = frozenset(LABELS)
-AUTO = AVAILABLE - {"sniper"}
+import ranked
+AUTO = AVAILABLE - {"sniper"} - ranked.LABELS.keys()
 from liquidity4h import RULES as SWEEP_RULES
 import mtf_zone_retest
 TOTAL = {
+    **dict.fromkeys(ranked.LABELS,len(ranked.CHECKS)),
     mtf_zone_retest.MODEL: len(mtf_zone_retest.RULES),
     "liquidity4h": len(SWEEP_RULES),
     "sniper": len(SNIPER_RULES),
@@ -34,7 +36,7 @@ POOL = ThreadPoolExecutor(max_workers=1, thread_name_prefix="jarvis-analysis")
 def defaults():
     return dict(
         options=DEFAULTS.copy(),
-        models={k: dict(scan=True, telegram=True, auto=k in AUTO) for k in LABELS},
+        models={k: dict(scan=True, telegram=k not in ranked.LABELS, auto=k in AUTO) for k in LABELS},
     )
 
 
@@ -173,6 +175,9 @@ def load_preferences(path):
                 saved["options"].pop(option, None)
         saved["models"].setdefault("liquidity4h", defaults()["models"]["liquidity4h"])
         saved["models"].setdefault(mtf_zone_retest.MODEL, defaults()["models"][mtf_zone_retest.MODEL])
+        initial = defaults()["models"]
+        for key in ranked.LABELS:
+            saved["models"].setdefault(key, initial[key])
         for obsolete in RETIRED:
             saved["models"].pop(obsolete, None)
     if (

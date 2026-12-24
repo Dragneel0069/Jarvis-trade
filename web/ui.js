@@ -31,7 +31,10 @@ const money = (x) => Number(x).toFixed(2);
 async function api(path, opts) {
   let r = await fetch(path, opts);
   let result = await r.json();
-  if (!r.ok || result.error) throw Error(result.error || "Refresh the page");
+  if (!r.ok || result.error) throw Error(result.error ||
+    (r.status===404 && path.startsWith("/api/lab/gold") ?
+      "Paper lab unavailable (HTTP 404). Run Repair_Jarvis.bat to update the server." :
+      "Jarvis request failed (HTTP "+r.status+")"));
   return result;
 }
 function query(name, q = "") {
@@ -482,6 +485,13 @@ async function refresh() {
       );
     }
     data = r;
+    const ids=Object.keys(r.strategies||{});
+    const strataCount=ids.filter(id=>/^strata\d+$/.test(id)).length;
+    const mismatch=r.build!=="J19.3" || strataCount!==10 || ids.length!==19 ||
+      (r.watch && ids.some(id=>!r.watch.models[id]));
+    const version=(r.build||"Older server")+" · "+ids.length+" strategies · "+strataCount+" Strata";
+    const repair=mismatch?"Update incomplete. Run Repair_Jarvis.bat from the new ZIP.":"";
+    text("jarvisBuild", [version,repair].join(" "));
     updateSignals(r);
     text("mode", r.kind ? r.kind.toUpperCase() + " MT5" : r.mode);
     text(
@@ -569,6 +579,7 @@ async function refresh() {
     text(
       "warning",
       [
+        repair,
         r.age > 30 ? "STALE FEED" : "",
         typeof r.autoDemo !== "boolean" ? "Update pending. Restart Jarvis before enabling DEMO auto." : "",
         typeof r.autoDemo === "boolean" && r.storageRetry !== true
@@ -700,6 +711,7 @@ setInterval(refresh, 3500);
     "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
     "M3 3h18v18H3zM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 8v8m-4-4h8",
     "M3 21V3m0 18h18M8 16v-4m5 4V5m5 11V9",
+    "M9 3h6m-5 0v7L4 20h16l-6-10V3M7 15h10",
     "M4 7h7m4 0h5M4 17h2m4 0h10M15 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M10 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"
   ];
   document.querySelectorAll("nav>button").forEach((b,i)=>b.insertAdjacentHTML("afterbegin",

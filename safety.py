@@ -5,6 +5,7 @@ from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from contextlib import contextmanager
 from dotenv import dotenv_values
+from ranked import LABELS as RANKED_MODELS
 import psutil
 
 ROOT = Path(__file__).resolve().parent
@@ -533,6 +534,7 @@ class Gateway:
                 plan.get("model") in ("five", "mm", "ifvg", "wyckoff")
                 or (
                     plan.get("entry_kind") == "demo-complete"
+                    and cfg.mode == "DEMO" and self.who[2] == 0
                     and plan.get("model")
                     in (
                         "liquidity4h",
@@ -542,6 +544,7 @@ class Gateway:
                         "course4h",
                         "flip",
                         "jarvis4",
+                        *RANKED_MODELS,
                     )
                     and plan.get("completion") == 100
                 )

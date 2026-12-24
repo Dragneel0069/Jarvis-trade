@@ -299,7 +299,7 @@ window.addEventListener("DOMContentLoaded", () => {
   });
 });
 function showPlan() {
-  const n = Number($("planName").value) || 0;
+  const n = $("planName").value;
   $("planChecks").innerHTML = (plans[n] || [])
     .map((x) => '<label><input type="checkbox"> ' + esc(x) + "</label>")
     .join("");
@@ -309,7 +309,7 @@ window.addEventListener("DOMContentLoaded", () => {
   $("planName").onchange = $("planPair").onchange = showPlan;
   showPlan();
   $("planSave").onclick = safe(async () => {
-    const name = titles[Number($("planName").value)];
+    const name = $("planName").selectedOptions[0].text;
     const pair = $("planPair").value;
     if (!pair || !data.key) throw Error("Waiting for a connected account");
     const checks = Array.from(
@@ -346,10 +346,26 @@ async function saveSignals(v) {
     updateSignals(data);
   }
 }
+window.addEventListener("DOMContentLoaded",()=>{
+  $("visibleSymbols").onclick=safe(async()=>{
+    await action("scan_scope",{mode:"market_watch"});
+    text("settingStatus","Scope saved. Waiting for the next MT5 scan.");
+  });
+});
 function updateSignals(r) {
+  for (const [id,rules] of Object.entries(r.planRules||{})) {
+    if(!r.strategies[id] || Object.hasOwn(plans,id))continue;
+    plans[id]=rules;
+    $("planName").add(new Option(r.strategies[id],id));
+  }
+  const scope=r.scope||{};
+  $("visibleSymbols").disabled=!r.key||r.armed;
+  text("scanCoverage",r.key?[(scope.watchlist_mode==="market_watch"?"MT5 Market Watch":scope.watchlist_mode||"Scanner"),
+    r.rows.length+" instruments",r.rows.filter(x=>x.feed==="LIVE").length+" live",scope.warning].filter(Boolean).join(" · "):"Waiting for MT5");
   if (!r.watch) {
     watchStamp = "";
-    text("strategySwitches", "");
+    $("strategySwitches").innerHTML=Object.entries(r.strategies||{}).map(([k,name])=>
+      '<tr><td>'+esc(name)+'</td><td colspan="3">Connect MT5 to edit</td></tr>').join("");
     text("autoSummary", "");
     text("settingStatus", "");
     text("signalList", "");
@@ -395,7 +411,7 @@ function updateSignals(r) {
   researchId = "";
   for (const [id, key] of Object.entries(optionKeys))
     $(id).checked = r.watch.options[key];
-  $("strategySwitches").innerHTML = Object.entries(models)
+  $("strategySwitches").innerHTML = Object.entries(models).sort(([a],[b])=>Number(b.startsWith("strata"))-Number(a.startsWith("strata")))
     .map(
       ([id, v]) =>
         '<tr class="'+(smcFocus.has(id)?"smc-priority":"")+'"><td>' + smcTag(id) +

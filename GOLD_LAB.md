@@ -1,17 +1,17 @@
-# Gold paper lab
+# Multi-asset paper lab
 
-Open **Strategy Lab → Gold paper lab** with XAU/USD visible in the verified MT5 scanner. The screen refreshes every five seconds. A live badge describes the quote source only. The bundled candidate failed validation and runs in observation mode. Paper positions require an eligible local model. This module cannot submit broker orders. Jarvis's existing REAL manual and DEMO controls remain separate.
+Open **Strategy Lab → Multi-asset paper lab** and choose any symbol in the verified MT5 scanner. The screen refreshes every five seconds. A live badge describes the quote source only. The bundled candidate failed validation and runs in observation mode. Paper positions require an eligible local model. This module cannot submit broker orders. Jarvis's existing REAL manual and DEMO controls remain separate.
 
 ## How a decision is made
 
 1. Read the scanner's M5 cache and bid/ask after account verification. Correct broker wall time using the scanner clock estimate. Reject crossed quotes, stale ticks, invalid OHLC, gaps and forming bars. A disconnected or stale feed suspends decisions. There is no fallback instrument or synthetic fill.
 2. Classify up to 12 closes as trend when net displacement exceeds 55% of total travel. A last move over three times the prior mean absolute move takes precedence as a shock. Other observations are range.
-3. Evaluate each recipe from the 09:15 IST open on closed bars only. The first signal can enter at the following boundary through 15:10. The live entry window is 45 seconds. Missed signals expire. All recipes require two agreeing votes except 721, which requires three.
+3. Evaluate each recipe on closed M5 bars in four daily windows starting at 03:15, 09:15, 15:15 and 21:15 IST. The historical training replay retains the 09:15 window. The live entry window is 45 seconds. Missed signals expire. All recipes require two agreeing votes except 721, which requires three.
 4. A local logistic model scores positive net return to the scheduled exit using side, spread, session progress, signed momentum, trend and recipe identity. The 52% threshold is experimental. Scores are uncalibrated. The model cannot set size or override risk.
-5. Reject opposing qualifying signals. Keep the highest score first, excluding additional recipes with absolute training P&L correlation of 0.8 or more or unknown correlation. Multiple retained votes share one simulated ounce. Correlation covers this gold portfolio only.
-6. Permit one position per session. Veto new entries on shock, spread over $0.50, emergency stop, cumulative P&L at or below −$100, or trailing five trades at or below −$60. Pause on a losing last ten trades that underperform the previous ten. These halts persist with the ledger. A model change does not reset losses.
-7. Charge bid/ask and $0.10 adverse slippage per side. Exit on the first observed quote at or below −$25 net, emergency stop or 15:15 IST. Missed exits wait for the next validated observation, even the following session. A stop can fill beyond its threshold. Replay observes five-minute quotes. MT5 observes polls, may use bid candles instead of the archive's midpoint and can differ materially. No margin, financing or commission model.
-8. Save paper transitions under data/gold_paper by account. Track closed net, drift, model version and recent exits. The offline trainer never changes the live scanner strategies.
+5. Reject opposing qualifying signals. Keep the highest score first, excluding additional recipes with absolute training P&L correlation of 0.8 or more or unknown correlation. Multiple retained votes share one simulated price unit. Correlations are historical estimates from the original training archive. They do not measure correlations across live instruments.
+6. Permit one position per session. Veto new entries on shock, spread over 0.50 quote units, emergency stop, cumulative P&L at or below −100 quote units, or trailing five trades at or below −60 quote units. Pause on a losing last ten trades that underperform the previous ten. These halts persist with the ledger. A model change does not reset losses.
+7. Charge bid/ask and 0.10 quote units of adverse slippage per side. Exit on the first observed quote at or below −25 quote units net, emergency stop or window close. Missed exits wait for the next validated observation, even the following session. A stop can fill beyond its threshold. Replay observes five-minute quotes. MT5 observes polls, may use bid candles instead of the archive's midpoint and can differ materially. No margin, financing or commission model.
+8. Save paper transitions under data/gold_paper by account and instrument. Fixed price-unit assumptions have no cross-market calibration. The original account-only files are left untouched. Track closed net, drift, model version and recent exits. The offline trainer never changes the live scanner strategies.
 
 ## Evidence
 

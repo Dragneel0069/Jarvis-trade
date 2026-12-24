@@ -67,6 +67,9 @@ def normalize_settings(value):
     if 'watchlist_mode' not in value and aliases:
         cfg['watchlist_mode'] = 'custom'
         cfg['custom_symbols'] = list(dict.fromkeys(aliases.values()))
+    # Earlier Jarvis releases saved the whole broker catalog as 'all'.
+    if cfg['watchlist_mode'] == 'all':
+        cfg['watchlist_mode'] = 'market_watch'
     if cfg['watchlist_mode'] not in ('market_watch', 'custom', 'focus'):
         raise ValueError('Choose market_watch, custom or focus mode')
     names = cfg['custom_symbols']
@@ -797,7 +800,7 @@ def build_response(value, selected=''):
     symbols = value.get('symbols', {})
     if selected not in symbols:
         preferred = value.get('scanner', {}).get('focus_symbol', '')
-        selected = preferred if preferred in symbols else next((k for k, v in symbols.items() if v.get('profile', {}).get('asset_class') == 'gold'), next(iter(symbols), ''))
+        selected = preferred if value.get('scanner', {}).get('watchlist_mode')=='focus' and preferred in symbols else next(iter(symbols), '')
     result['selected_symbol'] = selected
     result['symbols'] = {k: dict(v) for k, v in symbols.items()}
     for key, row in result['symbols'].items():

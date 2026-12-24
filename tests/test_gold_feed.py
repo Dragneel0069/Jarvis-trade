@@ -68,14 +68,13 @@ def test_native_closed_bars_and_tick_convert_to_utc(offset):
 def test_session_cutoff():
     now = START + 6 * 3600 + 605
     bars = snapshot(scanner(now), now)["bars"]
-    assert len(bars) == 72
-    assert bars[-1]["time"] == START + 6 * 3600 - 300
+    assert len(bars) == 2
+    assert bars[-1]["time"] == START + 6 * 3600 + 300
 
 
-def test_wait_for_first_close():
+def test_previous_window_exit_before_first_close():
     now = START + 299
-    with pytest.raises(ValueError):
-        snapshot(scanner(now), now)
+    assert snapshot(scanner(now), now)["bars"][-1]["time"] == START - 300
 
 
 @pytest.mark.parametrize(
@@ -83,7 +82,7 @@ def test_wait_for_first_close():
     [
         "unverified",
         "offline",
-        "wrong_pair",
+        "unknown_symbol",
         "stale",
         "missing",
         "delayed",
@@ -109,8 +108,8 @@ def test_fail_closed(issue):
         state["connection"]["verified"] = False
     elif issue == "offline":
         state["connection"]["connected"] = False
-    elif issue == "wrong_pair":
-        row["profile"] = classify_symbol({"name": "XAUEUR"})
+    elif issue == "unknown_symbol":
+        state["symbols"].clear()
     elif issue == "stale":
         row["live"] = False
     elif issue == "missing":

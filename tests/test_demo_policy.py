@@ -10,6 +10,11 @@ from demo_signals import attention_cards
 @pytest.mark.parametrize("model", sorted(AVAILABLE))
 def test_high_risk_and_margin_keep_minimum_and_protection(tmp_path, monkeypatch, model):
     s, mt, state, card = scenario(tmp_path, monkeypatch, model)
+    if model.startswith("strata"):
+        import ranked
+        assert not s.watch.automatic(model)
+        s.watch.set_auto(model, True)
+        card.update(tf=5, checks=ranked.CHECKS.copy())
     if model == "sniper":
         s.watch.settings["models"][model]["auto"] = True
         card.update(checks=list(SNIPER_RULES), alignment=dict(aligned=True))

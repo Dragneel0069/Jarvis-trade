@@ -27,41 +27,54 @@ def capture(scan, who):
         or not c["connected"]
         or (c["login"], c["server"], {"demo": 0, "real": 2}.get(c["account_type"]))
         != who
-        or not c["server"].lower().startswith("elefin")
+        or "elefin" not in c["server"].lower()
     ):
         return {}
     shift = clock_shift(state)
     result = {}
     for name, row in state["symbols"].items():
         quote = row.get("quote") or {}
-        if not row["live"] or row["feed_state"] != "LIVE" or shift is None:
-            continue
-        if abs(quote["clock_delta"] - shift) > 60:
-            continue
-        profile = row["profile"]
+        # Discovery is independent of quote freshness and higher-timeframe history.
+        fresh = (
+            isinstance(quote.get("clock_delta"), (int, float))
+            and quote.get("raw_time")
+            and row.get("live")
+            and row.get("feed_state") == "LIVE"
+            and shift is not None
+            and abs(quote.get("clock_delta", float("inf")) - shift) <= 60
+        )
+        profile = row.get("profile") or {}
         item = {
             "symbol": "ELEFIN_" + name,
+            "status": row.get("feed_state", "LOADING"),
             "label": name,
             "group": "Elefin MT5",
-            "market": profile["asset_class"].title(),
-            "decimals": profile["digits"],
+            "market": (profile.get("asset_class") or "Other").title(),
+            "decimals": profile.get("digits", 5),
             "currency": profile.get("quote_currency") or "",
         }
         # CandleCache replaces each completed array as a unit.
         frames = {
             tf: cache.bars
-            for tf, cache in scan.runtime[name]["caches"].items()
+            for tf, cache in scan.runtime.get(name, {}).get("caches", {}).items()
             if not cache.error and cache.bars
         }
-        result[item["symbol"]] = (item, frames, shift, quote["raw_time"] + shift)
+        stamp = quote["raw_time"] + shift if fresh else 0
+        result[item["symbol"]] = (item, frames, shift, stamp)
     return result
 
 
 def instruments(snapshot):
     return [
-        item
+        dict(
+            item,
+            status="LIVE"
+            if 0 <= time.time() - stamp <= 45
+            else (
+                "STALE" if item.get("status") == "LIVE" else item.get("status", "WAIT")
+            ),
+        )
         for item, _, _, stamp in snapshot.values()
-        if 0 <= time.time() - stamp <= 45
     ] + [
         {
             "symbol": "KRAKEN_" + s,
@@ -96,8 +109,9 @@ def candles(snapshot, symbol, interval):
         if symbol not in snapshot:
             raise ValueError("Elefin MT5 disconnected or symbol unavailable")
         item, frames, shift, stamp = snapshot[symbol]
-        if not 0 <= time.time() - stamp <= 45:
-            raise ValueError("Stale Elefin quote")
+        fresh = 0 <= time.time() - stamp <= 45
+        if shift is None:
+            raise ValueError("Instrument found · waiting for a verified MT5 clock")
         if not frames.get(frame):
             raise ValueError("Waiting for Elefin history")
         rows = [
@@ -107,8 +121,10 @@ def candles(snapshot, symbol, interval):
         return dict(
             item,
             interval=interval,
-            source="Elefin MT5 · closed bars",
-            is_live=True,
+            source="Elefin MT5 · closed bars"
+            if fresh
+            else "Elefin MT5 · STALE · closed bars",
+            is_live=fresh,
             candles=rows,
         )
     item = next((x for x in instruments({}) if x["symbol"] == symbol), None)

@@ -197,7 +197,7 @@ function normalizeIndicator(i) {
 
 export function normalizeChartState(s = {}) {
   return {
-    symbol: typeof s.symbol === 'string' && /^STRATA:(ELEFIN_|KRAKEN_|.+@[a-f0-9]{32}$)/.test(s.symbol) ? s.symbol : 'STRATA:ELEFIN_XAUUSD',
+    symbol: typeof s.symbol === 'string' && /^STRATA:(ELEFIN_|KRAKEN_|.+@[a-f0-9]{32}$)/.test(s.symbol) ? s.symbol : 'STRATA:ELEFIN_UNAVAILABLE',
     tf: tfIdOf(s.tf) || '1h', // any timeframe (timeframes.js); saved ids stay as they are
     chartType: CHART_TYPES.some(([k]) => k === s.chartType) ? s.chartType : 'candles',
     logScale: !!s.logScale,

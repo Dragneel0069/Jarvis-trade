@@ -18,7 +18,7 @@ def test_legacy_migration(tmp_path):
     p = tmp_path / "prefs.json"
     p.write_text(json.dumps(old))
     assert load_preferences(p) == v
-    assert len(LABELS) == 9
+    assert len(LABELS) == 19
     assert {"five","course15"} <= RETIRED and "liquidity4h" in LABELS
     assert not RETIRED.intersection(LABELS)
 

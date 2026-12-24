@@ -168,7 +168,7 @@ function loadWorkspace() {
   }
   let w = store.get('workspace', null);
   if (!w || !Array.isArray(w.charts) || !w.charts.length) {
-    w = { layout: '1', active: 0, charts: [store.get('state', {symbol:'STRATA:ELEFIN_XAUUSD', tf:'5m'})] };
+    w = { layout: '1', active: 0, charts: [store.get('state', {symbol:'STRATA:ELEFIN_UNAVAILABLE', tf:'5m'})] };
   }
   w.charts = w.charts.map(normalizeChartState);
   w.layout = layoutOf(w.layout).id;
@@ -1946,12 +1946,12 @@ window.addEventListener('hashchange', () => {
 // ---------------------------------------------------------------------------
 
 const ws = loadWorkspace();
-setupStrata(() => activeView);
 renderToolbar();
 setWatchlist(watchSymbols);
 renderListPicker();
 renderAlerts();
 applyLayout(ws.layout);
+setupStrata(() => activeView);
 dataMode().then((mode) => {
   modeNow = mode;
   document.body.dataset.mode = mode;

@@ -5,6 +5,8 @@ import mtf_liquidity_sd
 from institutional_engine import NAMES
 from playbook.models import NAMES as EXTRA
 
+import ranked
+
 LIVE_IDS = (4,)
 LABELS = {mtf_liquidity_sd.MODEL: mtf_liquidity_sd.NAME, "liquidity4h": liquidity4h.NAME, **MODELS, **NAMES, **{f"jarvis{i}": EXTRA[i - 1] for i in LIVE_IDS}}
 HISTORICAL = {
@@ -18,6 +20,7 @@ HISTORICAL = {
     "jarvis6": "EMA + ADX Pullback (Retired)",
     "jarvis7": "Donchian Breakout (Retired)",
 }
+LABELS.update(ranked.LABELS)
 DISPLAY = {**LABELS, **HISTORICAL, "Direct MT5": "Direct MT5 / Elefin",
            "technical": "Execution check"}
 

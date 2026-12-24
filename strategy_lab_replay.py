@@ -101,6 +101,9 @@ def model_signals(symbol, model, bars, ticks, start, end, info, meta, catalog):
         twin_bars=candles(twin,twin_ticks,catalog["start"]+offset*1000,end)["5m"]
     twin_stamps=[b["end"] for b in twin_bars]
     trigger="1m" if model=="sniper" else "15m" if model in ("course4h","liquidity4h","jarvis4") else "5m"
+    import ranked
+    from common import offset
+    ranked_cache={}
     orb={}
     if model=="jarvis4":
         from common import offset
@@ -119,6 +122,8 @@ def model_signals(symbol, model, bars, ticks, start, end, info, meta, catalog):
         history={tf:bars[tf][max(0,(j:=bisect_right(stamps[tf],t))-500):j] for tf in bars}
         if model=="jarvis4":
             cards=orb.get(t,[])
+        elif model in ranked.LABELS:
+            cards=ranked.scan(ranked_cache,history["5m"],dict(q,clock_delta=-offset,min_tick=info["tick"]),t)
         elif model=="liquidity4h":
             cards=[liquidity4h.scan(symbol,history["4H"],history["15m"],q)]
         elif model in ie.NAMES:
